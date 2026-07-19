@@ -20,6 +20,8 @@ export interface Personaje {
   rolClan: string;
   itemLevel: number;
   puntosDkpActuales: number;
+  latitud: number | null;
+  longitud: number | null;
 }
 
 export interface AuthResponse {
@@ -30,6 +32,8 @@ export interface Clan {
   idClan: number;
   idLider: number | null;
   nombreClan: string;
+  latitud: number | null;
+  longitud: number | null;
 }
 
 export interface Raid {
@@ -41,6 +45,8 @@ export interface Raid {
   healers: number;
   dps: number;
   estado: string;
+  latitud: number | null;
+  longitud: number | null;
 }
 
 export interface RaidDTO {

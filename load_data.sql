@@ -29,10 +29,10 @@ INSERT INTO usuario (nombre_usuario, password, rol) VALUES
 -- ============================================================
 -- 2. CLANES (3 clanes, uno por faccion)
 -- ============================================================
-INSERT INTO clanes (nombre_clan) VALUES
-('Los Heraldos de Azeroth'),    -- id_clan=1, faccion: Los Primordiales de la Luz
-('Sombras del Crepusculo'),     -- id_clan=2, faccion: Los Hijos del Gris
-('Legión del Abismo Eterno');   -- id_clan=3, faccion: Los Marcados por el Abismo
+INSERT INTO clanes (nombre_clan, ubicacion) VALUES
+('Los Heraldos de Azeroth',   ST_SetSRID(ST_MakePoint(-70.6506, -33.4372), 4326)),  -- id_clan=1, Santiago Centro
+('Sombras del Crepusculo',    ST_SetSRID(ST_MakePoint(-70.5976, -33.4569), 4326)),  -- id_clan=2, Ñuñoa
+('Legión del Abismo Eterno',  ST_SetSRID(ST_MakePoint(-70.6693, -33.4489), 4326));  -- id_clan=3, Estacion Central
 
 -- ============================================================
 -- 3. PERSONAJES (15 personajes distribuidos en 3 clanes + 1 sin clan)
@@ -41,31 +41,31 @@ INSERT INTO clanes (nombre_clan) VALUES
 -- Cada clan tiene UNA sola faccion (trg_validar_faccion_clan).
 
 -- === CLAN 1: Los Heraldos de Azeroth (Los Primordiales de la Luz) ===
-INSERT INTO personaje (id_usuario, id_clan, nombre_personaje, clase, faccion, rol_clan, nivel, item_level, puntos_dkp_actuales) VALUES
-(1, 1, 'ArthasPvP',       'Paladin',    'Los Primordiales de la Luz', 'Guild Master', 60, 0, 1200),  -- id=1
-(2, 1, 'JainaFrost',      'Mago',       'Los Primordiales de la Luz', 'Raider',       58, 0,  850),  -- id=2
-(2, 1, 'ThrallShaman',    'Chaman',     'Los Primordiales de la Luz', 'Member',       45, 0,  400),  -- id=3
-(3, 1, 'SylvanasArcher',  'Cazador',    'Los Primordiales de la Luz', 'Raider',       55, 0,  780),  -- id=4
-(5, 1, 'UtherSanador',    'Sacerdote',  'Los Primordiales de la Luz', 'Raider',       57, 0,  720),  -- id=5
-(6, 1, 'TiraelGuardia',   'Guerrero',   'Los Primordiales de la Luz', 'Raider',       53, 0,  650);  -- id=6
+INSERT INTO personaje (id_usuario, id_clan, nombre_personaje, clase, faccion, rol_clan, nivel, item_level, puntos_dkp_actuales, ubicacion) VALUES
+(1, 1, 'ArthasPvP',       'Paladin',    'Los Primordiales de la Luz', 'Guild Master', 60, 0, 1200, ST_SetSRID(ST_MakePoint(-70.6510, -33.4375), 4326)),  -- id=1
+(2, 1, 'JainaFrost',      'Mago',       'Los Primordiales de la Luz', 'Raider',       58, 0,  850, ST_SetSRID(ST_MakePoint(-70.6500, -33.4370), 4326)),  -- id=2
+(2, 1, 'ThrallShaman',    'Chaman',     'Los Primordiales de la Luz', 'Member',       45, 0,  400, ST_SetSRID(ST_MakePoint(-70.6515, -33.4380), 4326)),  -- id=3
+(3, 1, 'SylvanasArcher',  'Cazador',    'Los Primordiales de la Luz', 'Raider',       55, 0,  780, ST_SetSRID(ST_MakePoint(-70.6495, -33.4365), 4326)),  -- id=4
+(5, 1, 'UtherSanador',    'Sacerdote',  'Los Primordiales de la Luz', 'Raider',       57, 0,  720, ST_SetSRID(ST_MakePoint(-70.6520, -33.4378), 4326)),  -- id=5
+(6, 1, 'TiraelGuardia',   'Guerrero',   'Los Primordiales de la Luz', 'Raider',       53, 0,  650, ST_SetSRID(ST_MakePoint(-70.6508, -33.4368), 4326));  -- id=6
 
 -- === CLAN 2: Sombras del Crepusculo (Los Hijos del Gris) ===
-INSERT INTO personaje (id_usuario, id_clan, nombre_personaje, clase, faccion, rol_clan, nivel, item_level, puntos_dkp_actuales) VALUES
-(4, 2, 'VoljinShadow',    'Brujo',      'Los Hijos del Gris', 'Guild Master', 60, 0, 900),  -- id=7
-(4, 2, 'GarroshWarrior',  'Guerrero',   'Los Hijos del Gris', 'Raider',       56, 0, 550),  -- id=8
-(7, 2, 'MedivhArcano',    'Mago',       'Los Hijos del Gris', 'Raider',       59, 0, 810),  -- id=9
-(7, 2, 'KhadgarSabio',    'Sacerdote',  'Los Hijos del Gris', 'Member',       48, 0, 300);  -- id=10
+INSERT INTO personaje (id_usuario, id_clan, nombre_personaje, clase, faccion, rol_clan, nivel, item_level, puntos_dkp_actuales, ubicacion) VALUES
+(4, 2, 'VoljinShadow',    'Brujo',      'Los Hijos del Gris', 'Guild Master', 60, 0, 900, ST_SetSRID(ST_MakePoint(-70.5980, -33.4572), 4326)),  -- id=7
+(4, 2, 'GarroshWarrior',  'Guerrero',   'Los Hijos del Gris', 'Raider',       56, 0, 550, ST_SetSRID(ST_MakePoint(-70.5970, -33.4565), 4326)),  -- id=8
+(7, 2, 'MedivhArcano',    'Mago',       'Los Hijos del Gris', 'Raider',       59, 0, 810, ST_SetSRID(ST_MakePoint(-70.5985, -33.4575), 4326)),  -- id=9
+(7, 2, 'KhadgarSabio',    'Sacerdote',  'Los Hijos del Gris', 'Member',       48, 0, 300, ST_SetSRID(ST_MakePoint(-70.5972, -33.4560), 4326));  -- id=10
 
 -- === CLAN 3: Legión del Abismo Eterno (Los Marcados por el Abismo) ===
-INSERT INTO personaje (id_usuario, id_clan, nombre_personaje, clase, faccion, rol_clan, nivel, item_level, puntos_dkp_actuales) VALUES
-(8, 3, 'IllidanFuria',    'Picaro',     'Los Marcados por el Abismo', 'Guild Master', 60, 0, 1100),  -- id=11
-(8, 3, 'GuldanOscuro',    'Brujo',      'Los Marcados por el Abismo', 'Raider',       54, 0,  620),  -- id=12
-(6, 3, 'MalfurionDruid',  'Chaman',     'Los Marcados por el Abismo', 'Raider',       56, 0,  690);  -- id=13
+INSERT INTO personaje (id_usuario, id_clan, nombre_personaje, clase, faccion, rol_clan, nivel, item_level, puntos_dkp_actuales, ubicacion) VALUES
+(8, 3, 'IllidanFuria',    'Picaro',     'Los Marcados por el Abismo', 'Guild Master', 60, 0, 1100, ST_SetSRID(ST_MakePoint(-70.6700, -33.4492), 4326)),  -- id=11
+(8, 3, 'GuldanOscuro',    'Brujo',      'Los Marcados por el Abismo', 'Raider',       54, 0,  620, ST_SetSRID(ST_MakePoint(-70.6690, -33.4485), 4326)),  -- id=12
+(6, 3, 'MalfurionDruid',  'Chaman',     'Los Marcados por el Abismo', 'Raider',       56, 0,  690, ST_SetSRID(ST_MakePoint(-70.6695, -33.4498), 4326));  -- id=13
 
 -- === SIN CLAN (jugadores nuevos o expulsados) ===
-INSERT INTO personaje (id_usuario, id_clan, nombre_personaje, clase, faccion, rol_clan, nivel, item_level, puntos_dkp_actuales) VALUES
-(5, NULL, 'RoninErrante',  'Cazador',   'Los Hijos del Gris',         'Member',       30, 0, 100),   -- id=14
-(3, NULL, 'NoviceHero',    'Guerrero',  'Los Primordiales de la Luz',  'Member',       10, 0,  50);   -- id=15
+INSERT INTO personaje (id_usuario, id_clan, nombre_personaje, clase, faccion, rol_clan, nivel, item_level, puntos_dkp_actuales, ubicacion) VALUES
+(5, NULL, 'RoninErrante',  'Cazador',   'Los Hijos del Gris',         'Member',       30, 0, 100, ST_SetSRID(ST_MakePoint(-70.6200, -33.4500), 4326)),   -- id=14
+(3, NULL, 'NoviceHero',    'Guerrero',  'Los Primordiales de la Luz',  'Member',       10, 0,  50, ST_SetSRID(ST_MakePoint(-70.6400, -33.4300), 4326));   -- id=15
 
 -- ============================================================
 -- 4. ASIGNAR LIDERES DE CLAN
@@ -213,12 +213,12 @@ INSERT INTO inventario_item (id_inventario, id_item) VALUES
 -- ============================================================
 -- 8. RAIDS PROGRAMADAS (5 raids con distintos niveles de dificultad)
 -- ============================================================
-INSERT INTO raids (nombre_raid, fecha_raid, item_level_minimo, tanques, healers, dps, estado) VALUES
-('Ciudadela de la Corona de Hielo 25H', '2026-05-10 20:00:00', 240, 2, 5, 18, 'PROGRAMADA'),     -- id=1, la mas dificil
-('Ulduar 10 Normal',                    '2026-05-12 19:00:00', 200, 2, 3,  5, 'PROGRAMADA'),     -- id=2, accesible
-('Naxxramas 25 Heroico',                '2026-05-08 21:00:00', 220, 2, 6, 17, 'PROGRAMADA'),     -- id=3, intermedia
-('Templo Oscuro 10H',                   '2026-05-15 20:30:00', 250, 2, 4, 14, 'PROGRAMADA'),     -- id=4, mas dificil que ICC
-('Cavernas del Tiempo 10N',             '2026-05-18 18:00:00', 140, 1, 2,  7, 'PROGRAMADA');     -- id=5, para novatos
+INSERT INTO raids (nombre_raid, fecha_raid, item_level_minimo, tanques, healers, dps, estado, ubicacion) VALUES
+('Ciudadela de la Corona de Hielo 25H', '2026-05-10 20:00:00', 240, 2, 5, 18, 'PROGRAMADA', ST_SetSRID(ST_MakePoint(-70.6550, -33.4400), 4326)),  -- id=1
+('Ulduar 10 Normal',                    '2026-05-12 19:00:00', 200, 2, 3,  5, 'PROGRAMADA', ST_SetSRID(ST_MakePoint(-70.6100, -33.4600), 4326)),  -- id=2
+('Naxxramas 25 Heroico',                '2026-05-08 21:00:00', 220, 2, 6, 17, 'PROGRAMADA', ST_SetSRID(ST_MakePoint(-70.6800, -33.4350), 4326)),  -- id=3
+('Templo Oscuro 10H',                   '2026-05-15 20:30:00', 250, 2, 4, 14, 'PROGRAMADA', ST_SetSRID(ST_MakePoint(-70.5900, -33.4700), 4326)),  -- id=4
+('Cavernas del Tiempo 10N',             '2026-05-18 18:00:00', 140, 1, 2,  7, 'PROGRAMADA', ST_SetSRID(ST_MakePoint(-70.6300, -33.4450), 4326));  -- id=5
 
 -- ============================================================
 -- 9. INSCRIPCIONES A RAIDS

@@ -7,4 +7,6 @@ public class Clanes {
     private Integer idClan;
     private Integer idLider;
     private String nombreClan;
+    private Double latitud;
+    private Double longitud;
 }

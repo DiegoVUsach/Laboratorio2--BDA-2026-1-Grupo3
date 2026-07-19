@@ -16,6 +16,8 @@ public class Personaje {
     private String rolClan;
     private Integer itemLevel;
     private Integer puntosDkpActuales;
+    private Double latitud;
+    private Double longitud;
 
     public enum Faccion {
         PRIMORDIALES_LUZ("Los Primordiales de la Luz"),

@@ -13,4 +13,6 @@ public class Raid {
     private Integer healers;
     private Integer dps;
     private String estado;
+    private Double latitud;
+    private Double longitud;
 }

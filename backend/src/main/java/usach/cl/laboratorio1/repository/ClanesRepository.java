@@ -23,23 +23,29 @@ public class ClanesRepository {
         c.setIdClan(rs.getInt("id_clan"));
         c.setIdLider((Integer) rs.getObject("id_lider"));
         c.setNombreClan(rs.getString("nombre_clan"));
+        c.setLatitud((Double) rs.getObject("lat"));
+        c.setLongitud((Double) rs.getObject("lon"));
         return c;
     };
 
+    private static final String SELECT_ALL = "SELECT id_clan, nombre_clan, id_lider, " +
+            "ST_Y(ubicacion) AS lat, ST_X(ubicacion) AS lon FROM clanes";
+
     public List<Clanes> findAll() {
-        return jdbcTemplate.query("SELECT * FROM clanes", rowMapper);
+        return jdbcTemplate.query(SELECT_ALL, rowMapper);
     }
 
     public Clanes findById(Integer id) {
         List<Clanes> list = jdbcTemplate.query(
-                "SELECT * FROM clanes WHERE id_clan = ?", rowMapper, id);
+                SELECT_ALL + " WHERE id_clan = ?", rowMapper, id);
         return list.isEmpty() ? null : list.get(0);
     }
 
     public int save(Clanes entity) {
         return jdbcTemplate.update(
-                "INSERT INTO clanes (nombre_clan, id_lider) VALUES (?, ?)",
-                entity.getNombreClan(), entity.getIdLider());
+                "INSERT INTO clanes (nombre_clan, id_lider, ubicacion) VALUES (?, ?, ST_SetSRID(ST_MakePoint(?, ?), 4326))",
+                entity.getNombreClan(), entity.getIdLider(),
+                entity.getLongitud(), entity.getLatitud());
     }
 
     // Este UPDATE es el que dispara el Trigger de auditoria (Req 6).
@@ -47,8 +53,10 @@ public class ClanesRepository {
     // automaticamente y guarda el cambio en auditoria_liderazgo.
     public int update(Clanes entity) {
         return jdbcTemplate.update(
-                "UPDATE clanes SET id_lider = ?, nombre_clan = ? WHERE id_clan = ?",
-                entity.getIdLider(), entity.getNombreClan(), entity.getIdClan());
+                "UPDATE clanes SET id_lider = ?, nombre_clan = ?, " +
+                "ubicacion = ST_SetSRID(ST_MakePoint(?, ?), 4326) WHERE id_clan = ?",
+                entity.getIdLider(), entity.getNombreClan(),
+                entity.getLongitud(), entity.getLatitud(), entity.getIdClan());
     }
 
     public int deleteById(Integer id) {

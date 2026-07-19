@@ -1,7 +1,10 @@
 -- ============================================================
 -- SCRIPT DE BASE DE DATOS - Grupo 3: Gestor de Clanes y Raids
--- Taller de Base de Datos - USACH 2026-1
+-- Base de Datos Avanzada - USACH 2026-1
 -- ============================================================
+
+-- Habilitar la extension PostGIS para soporte de datos geoespaciales
+CREATE EXTENSION IF NOT EXISTS postgis;
 
 -- Tabla Usuario
 CREATE TABLE usuario (
@@ -15,7 +18,8 @@ CREATE TABLE usuario (
 CREATE TABLE clanes (
                         id_clan SERIAL PRIMARY KEY,
                         nombre_clan VARCHAR(100) NOT NULL UNIQUE,
-                        id_lider INTEGER
+                        id_lider INTEGER,
+                        ubicacion GEOMETRY(POINT, 4326)
 );
 
 -- Tabla Personaje
@@ -30,6 +34,7 @@ CREATE TABLE personaje (
                            nivel INTEGER DEFAULT 1,
                            item_level INTEGER DEFAULT 0,
                            puntos_dkp_actuales INTEGER DEFAULT 0,
+                           ubicacion GEOMETRY(POINT, 4326),
                            CONSTRAINT chk_personaje_faccion
                                CHECK (faccion IN (
                                                   'Los Primordiales de la Luz',
@@ -55,6 +60,14 @@ ALTER TABLE clanes
 CREATE INDEX idx_personaje_clase ON personaje(clase);
 
 -- ============================================================
+-- Indices espaciales GIST (PostGIS)
+-- ============================================================
+-- Obligatorios para optimizar consultas de proximidad (ST_Distance,
+-- ST_DWithin, ST_Contains) sobre columnas GEOMETRY.
+CREATE INDEX idx_clanes_ubicacion ON clanes USING GIST(ubicacion);
+CREATE INDEX idx_personaje_ubicacion ON personaje USING GIST(ubicacion);
+
+-- ============================================================
 -- Tabla de Auditoria de Liderazgo
 -- ============================================================
 -- Aqui se registra automaticamente cada cambio de lider de un clan.
@@ -78,8 +91,12 @@ CREATE TABLE raids (
                        tanques INTEGER NOT NULL,
                        healers INTEGER NOT NULL,
                        dps INTEGER NOT NULL,
-                       estado VARCHAR(20) DEFAULT 'PROGRAMADA'
+                       estado VARCHAR(20) DEFAULT 'PROGRAMADA',
+                       ubicacion GEOMETRY(POINT, 4326)
 );
+
+-- Indice espacial GIST para raids
+CREATE INDEX idx_raids_ubicacion ON raids USING GIST(ubicacion);
 
 -- ============================================================
 -- Tabla de Inscripciones a Raid
