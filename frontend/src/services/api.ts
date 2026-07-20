@@ -60,7 +60,18 @@ async function apiRequest<T>(endpoint: string, method: string = 'GET', body?: an
   if (!response.ok) {
     if (response.status === 401) localStorage.removeItem('auth_token');
     const errorText = await response.text();
-    throw new Error(errorText || 'Error en el servidor');
+    let msg = errorText;
+    try {
+      const json = JSON.parse(errorText);
+      msg = json.message || json.error || errorText;
+    } catch {
+      // not json
+    }
+    if (msg.includes('ERROR:')) {
+      const match = msg.match(/ERROR:\s*([\s\S]*?)(Where:|;|$)/i);
+      if (match && match[1]) msg = match[1].trim();
+    }
+    throw new Error(msg || 'Error en el servidor');
   }
   const contentType = response.headers.get('content-type');
   if (contentType && contentType.includes('application/json')) return response.json();
@@ -166,3 +177,13 @@ export const notificacionService = {
   noLeidas(idPersonaje: number) { return apiRequest<{count:number}>(`/notificaciones/no-leidas?idPersonaje=${idPersonaje}`); },
   marcarLeida(id: number) { return apiRequest<string>(`/notificaciones/${id}/leida`, 'PUT'); },
 };
+
+export const geoService = {
+  clanesCercanos(lon: number, lat: number, limit = 10) {
+    return apiRequest<any>(`/geo/clanes/cercanos?lon=${lon}&lat=${lat}&limit=${limit}`);
+  },
+  setUbicacionClan(idClan: number, lon: number, lat: number) {
+    return apiRequest<string>(`/geo/clanes/${idClan}/ubicacion`, 'PUT', { lon, lat, x: lon, y: lat });
+  },
+};
+
