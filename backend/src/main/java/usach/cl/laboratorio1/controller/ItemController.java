@@ -6,6 +6,7 @@ import usach.cl.laboratorio1.tablas.HistorialBotin;
 import usach.cl.laboratorio1.tablas.Item;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.http.ResponseEntity;
+import org.springframework.security.access.prepost.PreAuthorize;
 import org.springframework.security.core.Authentication;
 import org.springframework.web.bind.annotation.*;
 
@@ -37,6 +38,7 @@ public class ItemController {
         return item != null ? ResponseEntity.ok(item) : ResponseEntity.notFound().build();
     }
 
+    @PreAuthorize("hasRole('ADMIN')")
     @PostMapping
     public ResponseEntity<?> create(@RequestBody Item item) {
         try {
@@ -47,6 +49,7 @@ public class ItemController {
         }
     }
 
+    @PreAuthorize("hasRole('ADMIN')")
     @PutMapping("/{id}")
     public ResponseEntity<?> update(@PathVariable Integer id, @RequestBody Item item) {
         item.setIdItem(id);
@@ -54,13 +57,9 @@ public class ItemController {
         return ResponseEntity.ok("Item actualizado");
     }
 
-    // FIX BUG 3: Solo ADMIN puede eliminar items
+    @PreAuthorize("hasRole('ADMIN')")
     @DeleteMapping("/{id}")
-    public ResponseEntity<?> delete(@PathVariable Integer id, Authentication auth) {
-        if (!auth.getAuthorities().stream()
-                .anyMatch(a -> a.getAuthority().equals("ROLE_ADMIN"))) {
-            return ResponseEntity.status(403).body("Solo administradores pueden eliminar items.");
-        }
+    public ResponseEntity<?> delete(@PathVariable Integer id) {
         itemRepository.deleteById(id);
         return ResponseEntity.ok("Item eliminado");
     }

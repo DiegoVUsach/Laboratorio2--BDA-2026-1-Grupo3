@@ -103,7 +103,17 @@ async function crearRaid() {
   if (newRaid.value.latitud === null || newRaid.value.longitud === null) { error.value = 'Haz clic en el mapa para ubicar la raid'; return; }
   error.value = ''; success.value = '';
   try {
-    await raidService.create(newRaid.value);
+    // Construir payload con fecha en formato LocalDateTime y sin campos extra
+    const payload = {
+      idClan: newRaid.value.idClan,
+      nombreRaid: newRaid.value.nombreRaid,
+      fechaRaid: newRaid.value.fechaRaid.includes('T') ? newRaid.value.fechaRaid : newRaid.value.fechaRaid + 'T00:00:00',
+      itemLevelMinimo: newRaid.value.itemLevelMinimo,
+      tanques: newRaid.value.tanques,
+      healers: newRaid.value.healers,
+      dps: newRaid.value.dps,
+    };
+    await raidService.create(payload);
     success.value = 'Raid creada exitosamente';
     showCrear.value = false;
     await cargarRaids();

@@ -6,6 +6,7 @@ import java.util.Map;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.http.MediaType;
 import org.springframework.http.ResponseEntity;
+import org.springframework.security.access.prepost.PreAuthorize;
 import org.springframework.security.core.Authentication;
 import org.springframework.web.bind.annotation.*;
 
@@ -29,8 +30,8 @@ public class GeoController {
     // Clanes mas cercanos a un GPS -> GeoJSON FeatureCollection
     @GetMapping("/clanes/cercanos")
     public ResponseEntity<String> clanesCercanos(@RequestParam double lon,
-                                                 @RequestParam double lat,
-                                                 @RequestParam(defaultValue = "5") int limit) {
+            @RequestParam double lat,
+            @RequestParam(defaultValue = "5") int limit) {
         return ResponseEntity.ok().contentType(MediaType.APPLICATION_JSON)
                 .body(geoRepository.clanesCercanos(lon, lat, limit));
     }
@@ -93,7 +94,9 @@ public class GeoController {
         try {
             geoRepository.setPosicionInscripcion(id, req.x, req.y);
             return ResponseEntity.ok("Posicion registrada.");
-        } catch (Exception e) { return ResponseEntity.badRequest().body(e.getMessage()); }
+        } catch (Exception e) {
+            return ResponseEntity.badRequest().body(e.getMessage());
+        }
     }
 
     private boolean esGuildMaster(String username) {
@@ -101,7 +104,22 @@ public class GeoController {
                 .anyMatch(p -> "Guild Master".equals(p.getRolClan()));
     }
 
-    static class UbicacionClanRequest { public double lon; public double lat; public double x; public double y; }
-    static class GeoRaidRequest { public double lon; public double lat; public double bossX; public double bossY; }
-    static class PosicionRequest { public double x; public double y; }
+    static class UbicacionClanRequest {
+        public double lon;
+        public double lat;
+        public double x;
+        public double y;
+    }
+
+    static class GeoRaidRequest {
+        public double lon;
+        public double lat;
+        public double bossX;
+        public double bossY;
+    }
+
+    static class PosicionRequest {
+        public double x;
+        public double y;
+    }
 }

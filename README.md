@@ -32,8 +32,8 @@ Base de Datos Avanzada, 1-2026. Universidad de Santiago de Chile.
 **Pasos:**
 1. Clonar repositorio y dirigirse a la carpeta:
 ```bash
-git clone https://github.com/DiegoVUsach/Laboratorio1--BDA-2026-1-Grupo3
-cd Laboratorio1--BDA-2026-1-Grupo3
+git clone https://github.com/DiegoVUsach/Laboratorio2--BDA-2026-1-Grupo3.git
+cd Laboratorio2--BDA-2026-1-Grupo3
 ```
 Una vez en la raiz del proyecto, procedemos a:
 2. Levanta los servicios:
