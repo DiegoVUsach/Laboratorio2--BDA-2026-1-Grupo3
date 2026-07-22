@@ -3,9 +3,9 @@ services:
   # Contenedor de PostgreSQL
   db:
     image: postgis/postgis:16-3.4
-    container_name: lab2-postgres
+    container_name: lab1-postgres
     environment:
-      POSTGRES_DB: laboratorio2
+      POSTGRES_DB: laboratorio1
       POSTGRES_USER: postgres
       POSTGRES_PASSWORD: 123456
     ports:
@@ -13,7 +13,9 @@ services:
     volumes:
       # Estos scripts se ejecutan AUTOMATICAMENTE la primera vez que el contenedor arranca
       - ./script_db.sql:/docker-entrypoint-initdb.d/01-schema.sql
-      - ./load_data.sql:/docker-entrypoint-initdb.d/02-data.sql
+      - ./script_gis.sql:/docker-entrypoint-initdb.d/02-gis-schema.sql
+      - ./load_data.sql:/docker-entrypoint-initdb.d/03-data.sql
+      - ./load_data_gis.sql:/docker-entrypoint-initdb.d/04-gis-data.sql
     healthcheck:
       test: [ "CMD-SHELL", "pg_isready -U postgres" ]
       interval: 5s
@@ -23,13 +25,13 @@ services:
   # Contenedor de la aplicacion Spring Boot
   app:
     build: ./backend
-    container_name: lab2-app
+    container_name: lab1-app
     ports:
       - "8443:8443"
     environment:
       # Estas variables SOBREESCRIBEN lo que dice application.properties
       # "db" es el nombre del servicio de arriba, Docker lo resuelve como hostname
-      SPRING_DATASOURCE_URL: jdbc:postgresql://db:5432/laboratorio2
+      SPRING_DATASOURCE_URL: jdbc:postgresql://db:5432/laboratorio1
       SPRING_DATASOURCE_USERNAME: postgres
       SPRING_DATASOURCE_PASSWORD: ${DB_PASSWORD}
       APP_JWT_SECRET: ${JWT_SECRET}
@@ -47,7 +49,7 @@ services:
   # Contenedor del frontend (Vue + Nginx)
   frontend:
     build: ./frontend
-    container_name: lab2-frontend
+    container_name: lab1-frontend
     ports:
       - "80:80" # Accederás via http://localhost
     depends_on:

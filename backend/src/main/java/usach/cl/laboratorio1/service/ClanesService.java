@@ -37,19 +37,27 @@ public class ClanesService {
     // Valida que el usuario del JWT sea dueño del personaje lider.
     public void delete(String usernameAuth, Integer idClan) {
         Clanes clan = clanesRepository.findById(idClan);
-        if (clan == null) {
-            throw new RuntimeException("Clan no encontrado.");
-        }
-        if (clan.getIdLider() == null) {
-            throw new RuntimeException("El clan no tiene lider asignado.");
-        }
+        if (clan == null) throw new RuntimeException("Clan no encontrado.");
+        if (clan.getIdLider() == null) throw new RuntimeException("El clan no tiene lider asignado.");
         if (!personajeRepository.perteneceAUsuario(clan.getIdLider(), usernameAuth)) {
-            throw new RuntimeException("Solo el lider del clan puede eliminarlo.");
+            throw new RuntimeException("Solo el lider del clan puede disolverlo.");
         }
-        // Desasociar el lider antes de borrar para no violar FK circular
-        clan.setIdLider(null);
-        clanesRepository.update(clan);
-        clanesRepository.deleteById(idClan);
+        // Disolver via SP: baja los roles de los miembros y borra en una transaccion.
+        clanesRepository.disolverClan(idClan, clan.getIdLider());
+    }
+
+    // --- Ciclo de vida del clan ---
+    public void fundarClan(Integer idPersonaje, String nombreClan) {
+        clanesRepository.fundarClan(idPersonaje, nombreClan);
+    }
+    public void unirseClan(Integer idPersonaje, Integer idClan) {
+        clanesRepository.unirseClan(idPersonaje, idClan);
+    }
+    public void salirClan(Integer idPersonaje) {
+        clanesRepository.salirClan(idPersonaje);
+    }
+    public void disolverClan(Integer idClan, Integer idEjecutor) {
+        clanesRepository.disolverClan(idClan, idEjecutor);
     }
 
     // Transferencia de liderazgo (Req 2 + Req 6).

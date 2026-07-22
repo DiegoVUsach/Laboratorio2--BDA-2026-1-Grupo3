@@ -6,6 +6,7 @@ import lombok.Data;
 @Data
 public class Raid {
     private Integer idRaid;
+    private Integer idClan;
     private String nombreRaid;
     private LocalDateTime fechaRaid;
     private Integer itemLevelMinimo;
@@ -13,6 +14,4 @@ public class Raid {
     private Integer healers;
     private Integer dps;
     private String estado;
-    private Double latitud;
-    private Double longitud;
 }

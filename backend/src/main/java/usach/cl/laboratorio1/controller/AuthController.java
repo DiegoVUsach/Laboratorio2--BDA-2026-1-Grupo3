@@ -1,5 +1,6 @@
 package usach.cl.laboratorio1.controller;
 
+import usach.cl.laboratorio1.util.ErrorUtil;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.http.ResponseEntity;
 import org.springframework.security.crypto.password.PasswordEncoder;
@@ -53,7 +54,7 @@ public class AuthController {
             usuarioRepository.save(usuario);
             return ResponseEntity.ok("Usuario registrado exitosamente");
         } catch (Exception e) {
-            return ResponseEntity.badRequest().body("Error al registrar: " + e.getMessage());
+            return ResponseEntity.badRequest().body("Error al registrar: " + ErrorUtil.msg(e));
         }
     }
 }

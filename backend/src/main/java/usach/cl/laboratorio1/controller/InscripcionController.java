@@ -1,5 +1,6 @@
 package usach.cl.laboratorio1.controller;
 
+import usach.cl.laboratorio1.util.ErrorUtil;
 import usach.cl.laboratorio1.repository.InscripcionRepository;
 import usach.cl.laboratorio1.service.InscripcionService;
 import usach.cl.laboratorio1.tablas.InscripcionRaid;
@@ -30,6 +31,12 @@ public class InscripcionController {
     }
 
     // FIX BUG 8: Ahora usa InscripcionService que valida pertenencia JWT
+    // Inscripciones del personaje autenticado (para confirmar desde la lista de raids)
+    @GetMapping("/mias")
+    public List<Map<String, Object>> misInscripciones(@RequestParam Integer idPersonaje) {
+        return inscripcionRepository.findByPersonaje(idPersonaje);
+    }
+
     @PostMapping("/anotarse")
     public ResponseEntity<?> inscribir(@RequestBody InscripcionRaid inscripcion,
                                        Authentication auth) {
@@ -37,7 +44,7 @@ public class InscripcionController {
             inscripcionService.anotarPersonaje(inscripcion, auth.getName());
             return ResponseEntity.ok("Inscripcion realizada con exito.");
         } catch (Exception e) {
-            return ResponseEntity.status(400).body("Error al inscribirse: " + e.getMessage());
+            return ResponseEntity.status(400).body("Error al inscribirse: " + ErrorUtil.msg(e));
         }
     }
 
@@ -50,7 +57,7 @@ public class InscripcionController {
             inscripcionService.confirmarAsistencia(id, request.idEjecutor, auth.getName());
             return ResponseEntity.ok("Asistencia confirmada.");
         } catch (Exception e) {
-            return ResponseEntity.status(403).body(e.getMessage());
+            return ResponseEntity.status(403).body(ErrorUtil.msg(e));
         }
     }
 

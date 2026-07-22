@@ -69,13 +69,22 @@ public class ItemRepository {
     }
 
     // Ejecuta el Stored Procedure 1 (Req 3): distribuir botin.
-    // CALL sp_repartir_botin hace todo en una transaccion atomica:
+    // El canje (sp_canjear_item) hace todo en una transaccion atomica:
     // verifica DKP, descuenta puntos, registra en historial.
     // Si el personaje no tiene DKP suficientes, PostgreSQL
     // lanza una excepcion y nada se modifica.
-    public void repartirBotin(Integer idPersonaje, Integer idItem, Integer idRaid) {
-        jdbcTemplate.update("CALL sp_repartir_botin(?, ?, ?)",
-                idPersonaje, idItem, idRaid);
+    // Pool de canje del jugador (items pendientes + canjeados)
+    public java.util.List<java.util.Map<String, Object>> miPool(Integer idPersonaje) {
+        return jdbcTemplate.queryForList(
+            "SELECT bp.id_pool, bp.id_item, i.nombre_item, i.rareza, i.tipo, i.nivel, " +
+            "i.costo_dkp, bp.canjeado, bp.id_raid " +
+            "FROM botin_pool bp JOIN item i ON bp.id_item = i.id_item " +
+            "WHERE bp.id_personaje = ? ORDER BY bp.canjeado, bp.id_pool DESC", idPersonaje);
+    }
+
+    // Canjear un item del pool (paga DKP, pasa al inventario)
+    public void canjear(Integer idPool, Integer idPersonaje) {
+        jdbcTemplate.update("CALL sp_canjear_item(?, ?)", idPool, idPersonaje);
     }
 
     // Requerimiento 10: historial de botin de un jugador.
