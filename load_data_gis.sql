@@ -122,11 +122,22 @@ FROM (SELECT id_raid FROM raids WHERE nombre_raid='Heraldo del Vacio') r,
 
 -- ============================================================
 -- 6. POSICION PARA EL RESTO DE LAS INSCRIPCIONES
---    Se reparten en anillos alrededor del jefe de cada raid, de modo que
---    en toda raid haya asistentes dentro y fuera del radio de 50 m.
+--    Se reparten en anillos de 12, 26, 40, 54 y 68 m alrededor del jefe, de
+--    modo que en toda raid queden asistentes dentro y fuera del radio de 50 m.
 -- ============================================================
--- (a) Raids PROGRAMADAS: el jugador figura donde esta ahora en el mundo, de
---     modo que el mapa de raids y el detalle del encuentro coincidan.
+-- (a) Raids que se cerraran mas abajo (3, 5 y 7): posiciones historicas del
+--     encuentro, repartidas en anillos alrededor del jefe.
+UPDATE inscripciones_raid i
+SET posicion = ST_SetSRID(ST_MakePoint(
+        GREATEST(2, LEAST(298, ST_X(r.punto_muerte_boss) + (12 + (i.id_inscripcion % 5) * 14) * cos(i.id_inscripcion * 1.1))),
+        GREATEST(2, LEAST(198, ST_Y(r.punto_muerte_boss) + (12 + (i.id_inscripcion % 5) * 14) * sin(i.id_inscripcion * 1.4)))), 0)
+FROM raids r
+WHERE i.id_raid = r.id_raid
+  AND i.posicion IS NULL
+  AND r.id_raid IN (3, 5, 7);
+
+-- (b) Raids que quedan PROGRAMADAS: el jugador figura donde esta ahora en el
+--     mundo, para que el mapa de raids y el detalle del encuentro coincidan.
 UPDATE inscripciones_raid i
 SET posicion = p.ubicacion
 FROM raids r, personaje p
@@ -136,11 +147,11 @@ WHERE i.id_raid = r.id_raid
   AND r.estado = 'PROGRAMADA'
   AND p.ubicacion IS NOT NULL;
 
--- (b) Raids que ya ocurrieron: posiciones historicas del encuentro.
+-- (c) Cualquier inscripcion restante: anillo alrededor del jefe.
 UPDATE inscripciones_raid i
 SET posicion = ST_SetSRID(ST_MakePoint(
-        GREATEST(2, LEAST(298, ST_X(r.punto_muerte_boss) + (18 + (i.id_inscripcion % 6) * 13) * cos(i.id_inscripcion * 1.1))),
-        GREATEST(2, LEAST(198, ST_Y(r.punto_muerte_boss) + (18 + (i.id_inscripcion % 6) * 13) * sin(i.id_inscripcion * 1.4)))), 0)
+        GREATEST(2, LEAST(298, ST_X(r.punto_muerte_boss) + (12 + (i.id_inscripcion % 5) * 14) * cos(i.id_inscripcion * 1.1))),
+        GREATEST(2, LEAST(198, ST_Y(r.punto_muerte_boss) + (12 + (i.id_inscripcion % 5) * 14) * sin(i.id_inscripcion * 1.4)))), 0)
 FROM raids r
 WHERE i.id_raid = r.id_raid
   AND i.posicion IS NULL

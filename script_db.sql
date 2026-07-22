@@ -270,6 +270,25 @@ END;
 $$ LANGUAGE plpgsql;
 
 -- ============================================================
+-- TRIGGER: cada personaje nace con su inventario
+-- ============================================================
+-- Sin esta fila, un personaje recien creado no tiene donde guardar ni
+-- equipar items y la pantalla "Mi Personaje" no puede cargar su inventario.
+CREATE OR REPLACE FUNCTION funcion_crear_inventario_personaje()
+RETURNS TRIGGER AS $$
+BEGIN
+    INSERT INTO inventario (id_personaje) VALUES (NEW.id_personaje)
+    ON CONFLICT DO NOTHING;
+    RETURN NULL;
+END;
+$$ LANGUAGE plpgsql;
+
+CREATE TRIGGER trg_crear_inventario_personaje
+    AFTER INSERT ON personaje
+    FOR EACH ROW
+    EXECUTE FUNCTION funcion_crear_inventario_personaje();
+
+-- ============================================================
 -- TRIGGER: lo que se equipa siempre existe en la bolsa
 -- ============================================================
 -- Evita que un item equipado desaparezca al desequiparlo: al equipar, el

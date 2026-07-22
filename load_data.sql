@@ -89,14 +89,19 @@ INSERT INTO item (nombre_item, rareza, tipo, nivel, costo_dkp) VALUES
 ('Sello del Abismo','Legendario','ACCESORIO',265,460);     -- 20
 
 -- 5. INVENTARIOS: (armadura, arma, accesorio) -> item_level = suma
-INSERT INTO inventario (id_personaje, armadura_equipado, arma_equipado, accesorio_equipado) VALUES
+-- El trigger trg_crear_inventario_personaje ya creo una fila vacia por
+-- personaje; aqui solo se define que lleva equipado cada uno.
+UPDATE inventario SET armadura_equipado = v.arm, arma_equipado = v.arma, accesorio_equipado = v.acc
+FROM (VALUES
 ( 1, 8, 1,13),( 2,10, 4,15),( 3, 7, 4,11),( 4, 6, 2,12),( 5, 6, 1,11),( 6, 7, 3,14),
 ( 7, 9, 5,14),( 8, 9, 5,12),( 9,18,16,13),(10, 7, 4,20),(11,19,17,12),(12,10,16,15),
 (13,10, 4,11),(14, 7, 3,12),(15, 8, 1,11),(16,10,16,15),(17, 6,17,13),(18, 7, 4,20),
 (19, 9, 5,14),(20,19, 2,12),(21, 7, 4,11),(22,18,16,20),
 (23, 8, 1,13),(24, 7, 4,15),(25,18, 2,11),(26,10,16,20),(27, 6,17,12),(28, 7, 3,12),
 (29, 9, 5,14),(30,10, 4,15),(31, 8,16,13),(32,19,17,20),
-(33, 9, 5,14),(34, 9, 5,14);
+(33, 9, 5,14),(34, 9, 5,14)
+) AS v(pj, arm, arma, acc)
+WHERE inventario.id_personaje = v.pj;
 
 -- Items sueltos en la bolsa (ademas de lo equipado)
 -- (el trigger trg_equipado_en_bolsa ya deja lo equipado en la bolsa)

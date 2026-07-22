@@ -24,13 +24,18 @@ onMounted(cargar);
 
 async function cargar() {
   loading.value = true; error.value = '';
-  try {
-    inventario.value = await inventarioService.getByPersonaje(props.character.idPersonaje);
-    bolsa.value = await inventarioService.getItemsByPersonaje(props.character.idPersonaje);
-    pool.value = await itemService.miPool(props.character.idPersonaje);
-    historial.value = await itemService.getHistorial(props.character.idPersonaje);
-  } catch (e: any) { error.value = e.message; }
-  finally { loading.value = false; }
+  const id = props.character.idPersonaje;
+  // Cada consulta se resuelve por separado: un personaje recien creado todavia
+  // no tiene botin ni historial, y eso no debe impedir ver el resto.
+  try { inventario.value = await inventarioService.getByPersonaje(id); }
+  catch { inventario.value = null; }
+  try { bolsa.value = await inventarioService.getItemsByPersonaje(id); }
+  catch { bolsa.value = []; }
+  try { pool.value = await itemService.miPool(id); }
+  catch { pool.value = []; }
+  try { historial.value = await itemService.getHistorial(id); }
+  catch { historial.value = []; }
+  loading.value = false;
 }
 
 const slotDe = (tipo: string) =>
@@ -47,7 +52,10 @@ function estaEquipado(it: InventarioItemDTO): boolean {
 }
 
 async function guardarEquipo(cambios: Partial<Record<string, number | null>>) {
-  if (!inventario.value) return;
+  if (!inventario.value) {
+    error.value = 'Todavia no se pudo cargar tu inventario. Recarga la pagina e intentalo de nuevo.';
+    return;
+  }
   error.value = ''; success.value = '';
   const cuerpo = {
     idInventario: (inventario.value as any).idInventario,
@@ -149,7 +157,7 @@ const slots = [
                   <button v-else class="btn-sm-secondary" @click="desequipar(it.tipo)">Desequipar</button>
                 </td>
               </tr>
-              <tr v-if="bolsa.length === 0"><td colspan="6" class="empty-cell">Tu bolsa esta vacia</td></tr>
+              <tr v-if="bolsa.length === 0"><td colspan="6" class="empty-cell">Tu bolsa esta vacia. Participa en una raid para conseguir tu primer item.</td></tr>
             </tbody>
           </table>
         </div>
@@ -175,7 +183,7 @@ const slots = [
                   </button>
                 </td>
               </tr>
-              <tr v-if="pendientes.length === 0"><td colspan="6" class="empty-cell">No tienes botin pendiente</td></tr>
+              <tr v-if="pendientes.length === 0"><td colspan="6" class="empty-cell">No tienes botin pendiente. El botin se reparte al finalizar una raid en la que participes.</td></tr>
             </tbody>
           </table>
         </div>
