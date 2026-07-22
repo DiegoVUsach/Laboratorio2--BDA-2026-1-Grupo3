@@ -103,7 +103,7 @@ export const personajeService = {
 export const clanService = {
   getAll() { return apiRequest<Clan[]>('/clanes'); },
   getById(id: number) { return apiRequest<Clan>(`/clanes/${id}`); },
-  getMiembros(_idClan: number) { return apiRequest<Personaje[]>(`/personajes?page=0&size=100`); },
+  getMiembros(idClan: number) { return apiRequest<Personaje[]>(`/clanes/${idClan}/miembros`); },
   // Ciclo de vida
   fundar(idPersonaje: number, nombreClan: string) {
     return apiRequest<string>('/clanes/fundar', 'POST', { idPersonaje, nombreClan });

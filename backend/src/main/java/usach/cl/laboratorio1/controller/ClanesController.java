@@ -119,4 +119,14 @@ public class ClanesController {
         public Integer idCurrentLeader;
         public Integer idNewLeader;
     }
+
+    // GET /api/clanes/{id}/miembros
+    // Devuelve solo los personajes que pertenecen a ese clan.
+    // Seguro: no expone personajes de otros clanes.
+    @GetMapping("/{id}/miembros")
+    public ResponseEntity<?> miembros(@PathVariable Integer id) {
+        Clanes clan = clanesService.findById(id);
+        if (clan == null) return ResponseEntity.notFound().build();
+        return ResponseEntity.ok(personajeRepository.findByClan(id));
+    }
 }

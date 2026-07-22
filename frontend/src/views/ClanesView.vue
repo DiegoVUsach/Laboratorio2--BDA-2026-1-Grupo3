@@ -32,8 +32,7 @@ async function cargarDatos() {
     clanes.value = await clanService.getAll();
     if (tieneClan.value) {
       miClan.value = clanes.value.find(c => c.idClan === props.character.idClan) || null;
-      const todos = await clanService.getMiembros(props.character.idClan);
-      miembros.value = (todos || []).filter((p: Personaje) => p.idClan === props.character.idClan);
+      miembros.value = await clanService.getMiembros(props.character.idClan);
     } else { miClan.value = null; miembros.value = []; }
   } catch (e: any) { error.value = e.message; }
   finally { loading.value = false; }

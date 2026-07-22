@@ -116,4 +116,12 @@ public class PersonajeRepository {
                 Integer.class, idPersonaje, username);
         return count != null && count > 0;
     }
+
+    // Buscar todos los personajes de un clan por su ID.
+    // Endpoint seguro: solo devuelve los miembros del clan indicado,
+    // sin exponer todos los personajes de la base de datos.
+    public List<Personaje> findByClan(Integer idClan) {
+        String sql = "SELECT * FROM personaje WHERE id_clan = ? ORDER BY rol_clan, nombre_personaje";
+        return jdbcTemplate.query(sql, rowMapper, idClan);
+    }
 }

@@ -94,20 +94,27 @@ const crearError = ref('');
 const newRaid = ref<any>({ nombreRaid: '', fechaRaid: '', itemLevelMinimo: 0, tanques: 2, healers: 2, dps: 5, x: null, y: null });
 const markersCrear = computed<WorldMarker[]>(() =>
   newRaid.value.x !== null
-    ? [{ x: newRaid.value.x, y: newRaid.value.y, label: 'Punto de muerte del jefe', kind: 'boss', color: '#c62828', radius: 50, permanent: true }]
+    ? [{ x: newRaid.value.x, y: newRaid.value.y, label: 'Ubicación del encuentro', kind: 'raid', color: '#2f8f3e', radius: 50, permanent: true }]
     : []);
 
 function abrirCrear() {
   crearError.value = '';
-  newRaid.value = { nombreRaid: '', fechaRaid: '', itemLevelMinimo: 0, tanques: 2, healers: 2, dps: 5, x: null, y: null };
+  // Fecha minima = hoy (formato yyyy-mm-dd que usa el input type=date)
+  const hoy = new Date();
+  const yyyy = hoy.getFullYear();
+  const mm = String(hoy.getMonth() + 1).padStart(2, '0');
+  const dd = String(hoy.getDate()).padStart(2, '0');
+  const hoyIso = `${yyyy}-${mm}-${dd}`;
+  newRaid.value = { nombreRaid: '', fechaRaid: hoyIso, itemLevelMinimo: 0, tanques: 2, healers: 2, dps: 5, x: null, y: null, minFecha: hoyIso };
   showCrear.value = true;
 }
 
 async function crearRaid() {
   crearError.value = '';
   if (!newRaid.value.nombreRaid) { crearError.value = 'Escribe el nombre de la raid'; return; }
-  const iso = clAIso(newRaid.value.fechaRaid);
-  if (!iso) { crearError.value = 'La fecha debe tener el formato dd/mm/aaaa'; return; }
+  if (!newRaid.value.fechaRaid) { crearError.value = 'Selecciona la fecha de la raid'; return; }
+  // El input type=date ya entrega yyyy-mm-dd, lo usamos directamente
+  const iso = newRaid.value.fechaRaid;
   if (newRaid.value.x === null) { crearError.value = 'Marca en el mapa donde ocurre la raid'; return; }
   try {
     const nombre = newRaid.value.nombreRaid;
@@ -392,13 +399,14 @@ function estadoClass(estado: string) {
         <div v-if="crearError" class="alert alert-error">{{ crearError }}</div>
         <div class="form-grid">
           <div><label>Nombre</label><input v-model="newRaid.nombreRaid" type="text" placeholder="Nombre de la raid"></div>
-          <div><label>Fecha (dd/mm/aaaa)</label><input v-model="newRaid.fechaRaid" type="text" placeholder="dd/mm/aaaa" maxlength="10"></div>
+          <div><label>Fecha de la raid</label><input v-model="newRaid.fechaRaid" type="date" :min="newRaid.minFecha"></div>
           <div><label>iLvl minimo</label><input v-model.number="newRaid.itemLevelMinimo" type="number" min="0"></div>
           <div><label>Tanques</label><input v-model.number="newRaid.tanques" type="number" min="0"></div>
           <div><label>Healers</label><input v-model.number="newRaid.healers" type="number" min="0"></div>
           <div><label>DPS</label><input v-model.number="newRaid.dps" type="number" min="0"></div>
         </div>
-        <label>Lugar de la raid (sera el punto de muerte del jefe)</label>
+        <label>Lugar de la raid</label>
+        <p class="hint-mini">Haz clic en el mapa para marcar donde ocurrirá el encuentro. El radio rojo indica la zona donde los personajes deberán estar al finalizar la raid para recibir botín.</p>
         <WorldMap :markers="markersCrear" :pickable="true" height="440px" @pick="(p) => { newRaid.x = p.x; newRaid.y = p.y; }" />
         <div class="modal-actions">
           <button class="btn-cancel" @click="showCrear = false">Cancelar</button>
