@@ -57,10 +57,17 @@ public class InscripcionRepository {
     // Se usa en el frontend para que el GM confirme asistencias.
     public List<Map<String, Object>> findByRaid(Integer idRaid) {
         String sql = "SELECT ir.id_inscripcion, ir.id_personaje, p.nombre_personaje, " +
-                     "ir.rol_en_raid, ir.confirmado " +
+                     "ir.rol_en_raid, ir.confirmado, p.item_level, p.clase " +
                      "FROM inscripciones_raid ir JOIN personaje p ON ir.id_personaje = p.id_personaje " +
-                     "WHERE ir.id_raid = ? ORDER BY ir.rol_en_raid";
+                     "WHERE ir.id_raid = ? ORDER BY ir.rol_en_raid, p.item_level DESC";
         return jdbcTemplate.queryForList(sql, idRaid);
+    }
+
+    // Inscripciones del personaje (para mostrar/confirmar desde la lista de raids)
+    public List<Map<String, Object>> findByPersonaje(Integer idPersonaje) {
+        return jdbcTemplate.queryForList(
+                "SELECT id_inscripcion, id_raid, rol_en_raid, confirmado " +
+                "FROM inscripciones_raid WHERE id_personaje = ?", idPersonaje);
     }
 
     public Integer obtenerPersonajeDeInscripcion(Integer idInscripcion) {

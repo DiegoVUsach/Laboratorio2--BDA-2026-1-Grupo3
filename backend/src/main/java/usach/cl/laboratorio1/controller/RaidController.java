@@ -1,5 +1,6 @@
 package usach.cl.laboratorio1.controller;
 
+import usach.cl.laboratorio1.util.ErrorUtil;
 import java.util.List;
 
 import org.springframework.beans.factory.annotation.Autowired;
@@ -82,7 +83,7 @@ public ResponseEntity<?> create(@RequestBody Raid raid, Authentication auth) {
 
         return ResponseEntity.ok("Raid creada e invitaciones automáticas enviadas a los Raiders.");
     } catch (Exception e) {
-        return ResponseEntity.badRequest().body(e.getMessage());
+        return ResponseEntity.badRequest().body(ErrorUtil.msg(e));
     }
     }
 
@@ -128,7 +129,7 @@ public ResponseEntity<?> create(@RequestBody Raid raid, Authentication auth) {
             inscripcionService.anotarPersonaje(inscripcion, auth.getName());
             return ResponseEntity.ok("Inscripcion enviada.");
         } catch (Exception e) {
-            return ResponseEntity.badRequest().body(e.getMessage());
+            return ResponseEntity.badRequest().body(ErrorUtil.msg(e));
         }
     }
 
@@ -144,10 +145,21 @@ public ResponseEntity<?> create(@RequestBody Raid raid, Authentication auth) {
             if (!esLider) {
                 return ResponseEntity.status(403).body("Solo el Guild Master del clan puede invitar raiders.");
             }
-            raidRepository.invitarRaiders(request.idRaid, request.idClan);
-            return ResponseEntity.ok("Invitaciones masivas enviadas.");
+            java.util.List<java.util.Map<String, Object>> invitados =
+                    raidRepository.invitarRaiders(request.idRaid, request.idClan);
+            if (invitados.isEmpty()) {
+                return ResponseEntity.badRequest().body(
+                        "No hay Raiders por invitar: ya estan todos inscritos o no alcanzan el item level minimo.");
+            }
+            StringBuilder sb = new StringBuilder("Invitaciones enviadas a: ");
+            for (int i = 0; i < invitados.size(); i++) {
+                if (i > 0) sb.append(", ");
+                sb.append(invitados.get(i).get("nombre_personaje"));
+            }
+            sb.append(".");
+            return ResponseEntity.ok(sb.toString());
         } catch (Exception e) {
-            return ResponseEntity.badRequest().body("Error: " + e.getMessage());
+            return ResponseEntity.badRequest().body("Error: " + ErrorUtil.msg(e));
         }
     }
 
@@ -161,7 +173,7 @@ public ResponseEntity<?> create(@RequestBody Raid raid, Authentication auth) {
             raidRepository.finalizarRaid(id);
             return ResponseEntity.ok("Raid finalizada, botin repartido y ranking actualizado.");
         } catch (Exception e) {
-            return ResponseEntity.badRequest().body(e.getMessage());
+            return ResponseEntity.badRequest().body(ErrorUtil.msg(e));
         }
     }
 
@@ -195,7 +207,7 @@ public ResponseEntity<?> create(@RequestBody Raid raid, Authentication auth) {
         
         return ResponseEntity.ok("Inscripción anulada.");
     } catch (Exception e) {
-        return ResponseEntity.badRequest().body(e.getMessage());
+        return ResponseEntity.badRequest().body(ErrorUtil.msg(e));
     }
 }
 };

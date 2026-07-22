@@ -27,6 +27,12 @@ public class NotificacionController {
         return Map.of("count", repo.contarNoLeidas(idPersonaje));
     }
 
+    @PutMapping("/marcar-todas")
+    public ResponseEntity<?> marcarTodas(@RequestParam Integer idPersonaje) {
+        repo.marcarTodasLeidas(idPersonaje);
+        return ResponseEntity.ok("Notificaciones marcadas como leidas.");
+    }
+
     @PutMapping("/{id}/leida")
     public ResponseEntity<?> marcar(@PathVariable Integer id) {
         repo.marcarLeida(id);

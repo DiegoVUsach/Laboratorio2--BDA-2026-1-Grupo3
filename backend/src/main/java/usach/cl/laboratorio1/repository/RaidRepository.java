@@ -86,8 +86,9 @@ public Integer save(Raid r) {
     // CALL es la forma de ejecutar un procedimiento almacenado en PostgreSQL.
     // Internamente el SP busca todos los personajes del clan con rol 'Raider'
     // y los inscribe a la raid. El Trigger 1 se activa en cada INSERT.
-    public void invitarRaiders(Integer idRaid, Integer idClan) {
-        jdbcTemplate.update("CALL sp_invitacion_masiva_raiders(?, ?)", idRaid, idClan);
+    // Invitacion masiva: devuelve a quienes se invito (id, nombre, item level)
+    public java.util.List<java.util.Map<String, Object>> invitarRaiders(Integer idRaid, Integer idClan) {
+        return jdbcTemplate.queryForList("SELECT * FROM fn_invitar_raiders(?, ?)", idRaid, idClan);
     }
     public int eliminarInscripcion(Integer idRaid, Integer idPersonaje) {
     String sql = "DELETE FROM inscripciones_raid WHERE id_raid = ? AND id_personaje = ?";

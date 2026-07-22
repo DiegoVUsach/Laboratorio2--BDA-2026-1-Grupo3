@@ -1,5 +1,6 @@
 package usach.cl.laboratorio1.controller;
 
+import usach.cl.laboratorio1.util.ErrorUtil;
 import usach.cl.laboratorio1.repository.ItemRepository;
 import usach.cl.laboratorio1.repository.PersonajeRepository;
 import usach.cl.laboratorio1.tablas.HistorialBotin;
@@ -43,7 +44,7 @@ public class ItemController {
             itemRepository.save(item);
             return ResponseEntity.ok("Item creado exitosamente");
         } catch (Exception e) {
-            return ResponseEntity.badRequest().body("Error: " + e.getMessage());
+            return ResponseEntity.badRequest().body("Error: " + ErrorUtil.msg(e));
         }
     }
 
@@ -80,7 +81,7 @@ public class ItemController {
             itemRepository.canjear(request.idPool, request.idPersonaje);
             return ResponseEntity.ok("Item canjeado.");
         } catch (Exception e) {
-            return ResponseEntity.badRequest().body(e.getMessage());
+            return ResponseEntity.badRequest().body(ErrorUtil.msg(e));
         }
     }
 

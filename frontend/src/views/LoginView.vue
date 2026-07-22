@@ -36,39 +36,9 @@ const handleRegister = async () => {
 };
 
 const submit = () => mode.value === 'login' ? handleLogin() : handleRegister();
-</script>
-
-<template>
-  <div class="login-page">
-    <div class="login-card">
-      <div class="emblem">⚔</div>
-      <h1>CLAN SYSTEM</h1>
-      <p class="subtitle">Gestor de Clanes y Raids</p>
-
-      <div class="tab-row">
-        <button :class="{ active: mode === 'login' }" @click="mode = 'login'; errorMsg = ''; successMsg = ''">Iniciar Sesión</button>
-        <button :class="{ active: mode === 'register' }" @click="mode = 'register'; errorMsg = ''; successMsg = ''">Registrarse</button>
-      </div>
-
-      <div class="form">
-        <label>Usuario</label>
-        <input v-model="username" type="text" placeholder="Tu nombre de usuario" @keyup.enter="submit">
-        <label>Contraseña</label>
-        <input v-model="password" type="password" placeholder="••••••••" @keyup.enter="submit">
-
-        <p v-if="errorMsg" class="msg error">{{ errorMsg }}</p>
-        <p v-if="successMsg" class="msg success">{{ successMsg }}</p>
-
-        <button class="btn-gold" :disabled="loading" @click="submit">
-          {{ loading ? 'PROCESANDO...' : (mode === 'login' ? 'ENTRAR' : 'CREAR CUENTA') }}
-        </button>
-      </div>
-    </div>
-  </div>
-</template>
-
-<style scoped>
-.login-page { height: 100vh; display: flex; align-items: center; justify-content: center; background: radial-gradient(ellipse at center, #161b22 0%, #0d1117 70%); }
+</script> <template> <div class="login-page"> <div class="login-card"> <div class="emblem"><svg width="34" height="34" viewBox="0 0 24 24" fill="none" stroke="#a9791f" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 2 L4 6 v6 c0 5 3.5 8.5 8 10 4.5-1.5 8-5 8-10 V6 Z"/></svg></div> <h1>CLAN SYSTEM</h1> <p class="subtitle">Gestor de Clanes y Raids</p> <div class="tab-row"> <button :class="{ active: mode === 'login' }" @click="mode = 'login'; errorMsg = ''; successMsg = ''">Iniciar Sesión</button> <button :class="{ active: mode === 'register' }" @click="mode = 'register'; errorMsg = ''; successMsg = ''">Registrarse</button> </div> <div class="form"> <label>Usuario</label> <input v-model="username" type="text" placeholder="Tu nombre de usuario" @keyup.enter="submit"> <label>Contraseña</label> <input v-model="password" type="password" placeholder="••••••••" @keyup.enter="submit"> <p v-if="errorMsg" class="msg error">{{ errorMsg }}</p> <p v-if="successMsg" class="msg success">{{ successMsg }}</p> <button class="btn-gold" :disabled="loading" @click="submit"> {{ loading ? 'PROCESANDO...' : (mode === 'login' ? 'ENTRAR' : 'CREAR CUENTA') }} </button> </div> </div> </div>
+</template> <style scoped>
+.login-page { height: 100vh; display: flex; align-items: center; justify-content: center; background: radial-gradient(ellipse at center, #efe9dd 0%, #f4f1ea 70%); }
 .login-card { background: var(--bg-card); padding: 40px; border-radius: 12px; border: 1px solid var(--border); width: 380px; text-align: center; }
 .emblem { font-size: 48px; margin-bottom: 8px; }
 h1 { margin-bottom: 4px; font-size: 26px; letter-spacing: 2px; }
@@ -84,6 +54,6 @@ input:focus { border-color: var(--gold); }
 .btn-gold:hover { opacity: 0.9; }
 .btn-gold:disabled { opacity: 0.4; cursor: not-allowed; }
 .msg { font-size: 13px; text-align: center; margin-bottom: 12px; padding: 8px; border-radius: 6px; }
-.msg.error { color: var(--red); background: rgba(248,81,73,0.1); }
+.msg.error { color: var(--red); background: #fdecea; }
 .msg.success { color: var(--green); background: rgba(63,185,80,0.1); }
 </style>

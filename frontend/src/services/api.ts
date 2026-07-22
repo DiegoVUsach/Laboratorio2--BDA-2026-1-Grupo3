@@ -41,7 +41,7 @@ export interface HistorialBotin {
   nombreItem: string; nombrePersonaje: string; fechaEntrega: string;
 }
 export interface RankingEntry {
-  id_personaje: number; nombre_personaje: string; nombre_clan: string;
+  id_personaje: number; nombre_personaje: string; nombre_clan: string; faccion: string;
   raids_invitado: number; raids_asistidas: number; ausencias: number;
   asistencia_perfecta: boolean; contribucion_dkp: number;
 }
@@ -60,7 +60,18 @@ async function apiRequest<T>(endpoint: string, method: string = 'GET', body?: an
   if (!response.ok) {
     if (response.status === 401) localStorage.removeItem('auth_token');
     const errorText = await response.text();
-    throw new Error(errorText || 'Error en el servidor');
+    let msg = errorText;
+    try {
+      const json = JSON.parse(errorText);
+      msg = json.message || json.error || errorText;
+    } catch {
+      // not json
+    }
+    if (msg.includes('ERROR:')) {
+      const match = msg.match(/ERROR:\s*([\s\S]*?)(Where:|;|$)/i);
+      if (match && match[1]) msg = match[1].trim();
+    }
+    throw new Error(msg || 'Error en el servidor');
   }
   const contentType = response.headers.get('content-type');
   if (contentType && contentType.includes('application/json')) return response.json();
@@ -135,6 +146,10 @@ export const inventarioService = {
   getByPersonaje(idPersonaje: number) { return apiRequest<InventarioDTO>(`/inventarios/por-personaje/${idPersonaje}`); },
   getItemsByPersonaje(idPersonaje: number) { return apiRequest<InventarioItemDTO[]>(`/inventarios/por-personaje/${idPersonaje}/items`); },
   update(idInventario: number, data: any) { return apiRequest<string>(`/inventarios/id/${idInventario}`, 'PUT', data); },
+  // Equipar / desequipar: se envia el inventario completo con los 3 slots
+  equipar(inv: { idInventario: number; idPersonaje: number; armaduraEquipado: number | null; armaEquipado: number | null; accesorioEquipado: number | null }) {
+    return apiRequest<string>(`/inventarios/id/${inv.idInventario}`, 'PUT', inv);
+  },
 };
 
 export const itemService = {
@@ -156,6 +171,7 @@ export const itemService = {
 
 export const inscripcionService = {
   getByRaid(idRaid: number) { return apiRequest<any[]>(`/inscripciones/por-raid/${idRaid}`); },
+  mias(idPersonaje: number) { return apiRequest<any[]>(`/inscripciones/mias?idPersonaje=${idPersonaje}`); },
   confirmarAsistencia(idInscripcion: number, idEjecutor: number) {
     return apiRequest<string>(`/inscripciones/${idInscripcion}/confirmar`, 'PUT', { idEjecutor });
   },
@@ -165,4 +181,48 @@ export const notificacionService = {
   mias(idPersonaje: number) { return apiRequest<Notificacion[]>(`/notificaciones/mias?idPersonaje=${idPersonaje}`); },
   noLeidas(idPersonaje: number) { return apiRequest<{count:number}>(`/notificaciones/no-leidas?idPersonaje=${idPersonaje}`); },
   marcarLeida(id: number) { return apiRequest<string>(`/notificaciones/${id}/leida`, 'PUT'); },
+  marcarTodas(idPersonaje: number) {
+    return apiRequest<string>(`/notificaciones/marcar-todas?idPersonaje=${idPersonaje}`, 'PUT');
+  },
 };
+
+export const geoService = {
+  // --- Mapas del mundo virtual (GeoJSON) ---
+  regiones() { return apiRequest<any>('/geo/regiones'); },
+  heatmapClanes() { return apiRequest<any>('/geo/clanes/heatmap'); },
+  refrescarHeatmap() { return apiRequest<string>('/geo/clanes/heatmap/refrescar', 'POST'); },
+  clanesCercanos(x: number, y: number, limit = 5) {
+    return apiRequest<any>(`/geo/clanes/cercanos?x=${x}&y=${y}&limit=${limit}`);
+  },
+  clanesCercanosDe(idPersonaje: number, limit = 10) {
+    return apiRequest<any>(`/geo/clanes/cercanos-de/${idPersonaje}?limit=${limit}`);
+  },
+  sedesPoder(idClan: number) { return apiRequest<any>(`/geo/clanes/${idClan}/sedes-poder`); },
+  raidsMapa(idClan?: number) {
+    return apiRequest<any>('/geo/raids/mapa' + (idClan ? ('?idClan=' + idClan) : ''));
+  },
+  encuentro(idRaid: number) { return apiRequest<any>(`/geo/raids/${idRaid}/encuentro`); },
+  boss(idRaid: number) { return apiRequest<any>(`/geo/raids/${idRaid}/boss`); },
+  ubicacionPersonaje(idPersonaje: number) { return apiRequest<any>(`/geo/personajes/${idPersonaje}/ubicacion`); },
+  tanqueLider(idRaid: number) { return apiRequest<any[]>(`/geo/raids/${idRaid}/tanque-lider`); },
+
+  // --- Tablas ---
+  elegiblesBotin(idRaid: number) { return apiRequest<any[]>(`/geo/raids/${idRaid}/elegibles-botin`); },
+  excluidosBotin(idRaid: number) { return apiRequest<any[]>(`/geo/raids/${idRaid}/excluidos-botin`); },
+  healersRegion(idRaid: number) { return apiRequest<any[]>(`/geo/raids/${idRaid}/healers-region`); },
+
+  // --- Setear coordenadas del mundo ---
+  setUbicacionClan(idClan: number, x: number, y: number) {
+    return apiRequest<string>(`/geo/clanes/${idClan}/ubicacion`, 'PUT', { x, y });
+  },
+  setUbicacionPersonaje(idPersonaje: number, x: number, y: number) {
+    return apiRequest<string>(`/geo/personajes/${idPersonaje}/ubicacion`, 'PUT', { x, y });
+  },
+  setGeoRaid(idRaid: number, x: number, y: number, bossX: number, bossY: number) {
+    return apiRequest<string>(`/geo/raids/${idRaid}/geo`, 'PUT', { x, y, bossX, bossY });
+  },
+  setPosicionEnRaid(idRaid: number, idPersonaje: number, x: number, y: number) {
+    return apiRequest<string>(`/geo/raids/${idRaid}/posicion/${idPersonaje}`, 'PUT', { x, y });
+  },
+};
+

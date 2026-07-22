@@ -323,6 +323,64 @@ CREATE TRIGGER trg_validar_rol_sin_clan
 -- ============================================================
 -- TRIGGER: Notificar cambio de rol dentro del clan
 -- ============================================================
+-- ============================================================
+-- TRIGGER: solo los Raiders (y el Guild Master) participan en raids
+-- ============================================================
+-- Un personaje con rol 'Member' no puede ser inscrito ni invitado a una
+-- raid: primero el Guild Master debe promoverlo a Raider.
+CREATE OR REPLACE FUNCTION funcion_validar_rol_raider()
+RETURNS TRIGGER AS $$
+DECLARE
+    v_rol VARCHAR(50);
+    v_nombre VARCHAR(100);
+BEGIN
+    SELECT rol_clan, nombre_personaje INTO v_rol, v_nombre
+    FROM personaje WHERE id_personaje = NEW.id_personaje;
+
+    IF v_rol NOT IN ('Raider', 'Guild Master') THEN
+        RAISE EXCEPTION '% no puede participar en raids: su rol es %. El Guild Master debe promoverlo a Raider.',
+            v_nombre, v_rol;
+    END IF;
+    RETURN NEW;
+END;
+$$ LANGUAGE plpgsql;
+
+CREATE TRIGGER trg_validar_rol_raider
+BEFORE INSERT ON inscripciones_raid
+FOR EACH ROW EXECUTE FUNCTION funcion_validar_rol_raider();
+
+-- ============================================================
+-- TRIGGER: no degradar a un Raider que tiene raids pendientes
+-- ============================================================
+-- Si el personaje sigue en el mismo clan y esta inscrito en alguna raid que
+-- todavia no se completa, no se le puede quitar el rol de Raider.
+CREATE OR REPLACE FUNCTION funcion_bloquear_degradar_raider()
+RETURNS TRIGGER AS $$
+DECLARE
+    v_pendientes INTEGER;
+BEGIN
+    IF OLD.rol_clan = 'Raider' AND NEW.rol_clan <> 'Raider'
+       AND NEW.id_clan IS NOT NULL AND NEW.id_clan IS NOT DISTINCT FROM OLD.id_clan THEN
+
+        SELECT COUNT(*) INTO v_pendientes
+        FROM inscripciones_raid i
+        JOIN raids r ON r.id_raid = i.id_raid
+        WHERE i.id_personaje = OLD.id_personaje
+          AND r.estado <> 'COMPLETADA';
+
+        IF v_pendientes > 0 THEN
+            RAISE EXCEPTION 'No puedes quitarle el rol de Raider a %: esta inscrito en % raid(s) sin completar.',
+                OLD.nombre_personaje, v_pendientes;
+        END IF;
+    END IF;
+    RETURN NEW;
+END;
+$$ LANGUAGE plpgsql;
+
+CREATE TRIGGER trg_bloquear_degradar_raider
+BEFORE UPDATE ON personaje
+FOR EACH ROW EXECUTE FUNCTION funcion_bloquear_degradar_raider();
+
 CREATE OR REPLACE FUNCTION funcion_notificar_cambio_rol()
 RETURNS TRIGGER AS $$
 BEGIN
@@ -531,6 +589,56 @@ $$;
 -- Invita (confirmado=FALSE) a todos los Raiders del clan dueno de la
 -- raid. Cada invitado recibe una notificacion. Si un raider no cumple
 -- el item_level, ese se salta y los demas siguen.
+-- ============================================================
+-- SP2: Invitacion masiva de Raiders a una raid
+-- ============================================================
+-- Invita a los Raiders del clan que cumplen el item level minimo y que
+-- todavia no estan inscritos, dejandoles una notificacion. La funcion
+-- devuelve a quienes se invito, para que la API lo informe.
+CREATE OR REPLACE FUNCTION fn_invitar_raiders(
+    p_id_raid INTEGER,
+    p_id_clan INTEGER
+)
+RETURNS TABLE(id_personaje INTEGER, nombre_personaje VARCHAR, item_level INTEGER) AS $$
+DECLARE
+    r RECORD;
+    v_nombre_raid VARCHAR(100);
+    v_min_ilvl INTEGER;
+BEGIN
+    SELECT raids.nombre_raid, raids.item_level_minimo INTO v_nombre_raid, v_min_ilvl
+    FROM raids WHERE raids.id_raid = p_id_raid;
+
+    IF v_nombre_raid IS NULL THEN
+        RAISE EXCEPTION 'La raid % no existe.', p_id_raid;
+    END IF;
+
+    FOR r IN
+        SELECT p.id_personaje, p.nombre_personaje, p.item_level
+        FROM personaje p
+        WHERE p.id_clan = p_id_clan
+          AND p.rol_clan = 'Raider'
+          AND p.item_level >= COALESCE(v_min_ilvl, 0)
+          AND NOT EXISTS (
+              SELECT 1 FROM inscripciones_raid i
+              WHERE i.id_raid = p_id_raid AND i.id_personaje = p.id_personaje)
+        ORDER BY p.item_level DESC
+    LOOP
+        INSERT INTO inscripciones_raid (id_raid, id_personaje, rol_en_raid, confirmado)
+        VALUES (p_id_raid, r.id_personaje, 'DPS', FALSE);
+
+        INSERT INTO notificacion (id_personaje, tipo, mensaje)
+        VALUES (r.id_personaje, 'INVITACION_RAID',
+                'Fuiste invitado a la raid "' || v_nombre_raid || '". Confirma tu asistencia.');
+
+        id_personaje := r.id_personaje;
+        nombre_personaje := r.nombre_personaje;
+        item_level := r.item_level;
+        RETURN NEXT;
+    END LOOP;
+END;
+$$ LANGUAGE plpgsql;
+
+-- Procedimiento almacenado equivalente (envoltorio de la funcion)
 CREATE OR REPLACE PROCEDURE sp_invitacion_masiva_raiders(
     p_id_raid INTEGER,
     p_id_clan INTEGER
@@ -538,26 +646,10 @@ CREATE OR REPLACE PROCEDURE sp_invitacion_masiva_raiders(
 LANGUAGE plpgsql
 AS $$
 DECLARE
-    r RECORD;
-    v_nombre_raid VARCHAR(100);
+    v_total INTEGER;
 BEGIN
-    SELECT nombre_raid INTO v_nombre_raid FROM raids WHERE id_raid = p_id_raid;
-
-    FOR r IN
-        SELECT id_personaje FROM personaje
-        WHERE id_clan = p_id_clan AND rol_clan = 'Raider'
-    LOOP
-        BEGIN
-            INSERT INTO inscripciones_raid (id_raid, id_personaje, rol_en_raid, confirmado)
-            VALUES (p_id_raid, r.id_personaje, 'DPS', FALSE);
-
-            INSERT INTO notificacion (id_personaje, tipo, mensaje)
-            VALUES (r.id_personaje, 'INVITACION_RAID',
-                    'Fuiste invitado a la raid: ' || COALESCE(v_nombre_raid, '') || '. Confirma tu asistencia.');
-        EXCEPTION WHEN OTHERS THEN
-            RAISE NOTICE 'No se pudo invitar al personaje %: %', r.id_personaje, SQLERRM;
-        END;
-    END LOOP;
+    SELECT COUNT(*) INTO v_total FROM fn_invitar_raiders(p_id_raid, p_id_clan);
+    RAISE NOTICE 'Raiders invitados: %', v_total;
 END;
 $$;
 
@@ -621,6 +713,7 @@ SELECT
     p.id_personaje,
     p.nombre_personaje,
     c.nombre_clan,
+    p.faccion,
     COUNT(i.id_inscripcion)                                     AS raids_invitado,
     COUNT(i.id_inscripcion) FILTER (WHERE i.confirmado = TRUE)  AS raids_asistidas,
     COUNT(i.id_inscripcion) FILTER (WHERE i.confirmado = FALSE) AS ausencias,
@@ -632,7 +725,7 @@ FROM personaje p
     LEFT JOIN inscripciones_raid i ON p.id_personaje = i.id_personaje
     LEFT JOIN raids r ON i.id_raid = r.id_raid AND r.estado = 'COMPLETADA'
 WHERE i.id_raid IS NULL OR r.id_raid IS NOT NULL
-GROUP BY p.id_personaje, p.nombre_personaje, c.nombre_clan, p.puntos_dkp_actuales
+GROUP BY p.id_personaje, p.nombre_personaje, c.nombre_clan, p.faccion, p.puntos_dkp_actuales
 ORDER BY asistencia_perfecta DESC, raids_asistidas DESC, contribucion_dkp DESC;
 
 CREATE OR REPLACE FUNCTION refrescar_ranking_clan()

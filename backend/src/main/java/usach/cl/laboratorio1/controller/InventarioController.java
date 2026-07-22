@@ -1,5 +1,6 @@
 package usach.cl.laboratorio1.controller;
 
+import usach.cl.laboratorio1.util.ErrorUtil;
 import java.util.List;
 
 import org.springframework.beans.factory.annotation.Autowired;
@@ -85,7 +86,7 @@ public class InventarioController {
             inventarioRepository.save(inventario);
             return ResponseEntity.ok("Inventario creado exitosamente");
         } catch (Exception e) {
-            return ResponseEntity.badRequest().body("Error: " + e.getMessage());
+            return ResponseEntity.badRequest().body("Error: " + ErrorUtil.msg(e));
         }
     }
 
@@ -111,7 +112,7 @@ public class InventarioController {
             inventarioItemService.agregarItem(id, request.idItem);
             return ResponseEntity.ok("Item agregado al inventario");
         } catch (Exception e) {
-            return ResponseEntity.badRequest().body("Error: " + e.getMessage());
+            return ResponseEntity.badRequest().body("Error: " + ErrorUtil.msg(e));
         }
     }
 

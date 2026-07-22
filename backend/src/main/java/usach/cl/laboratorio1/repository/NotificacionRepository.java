@@ -25,6 +25,10 @@ public class NotificacionRepository {
                 Integer.class, idPersonaje);
     }
 
+    public void marcarTodasLeidas(Integer idPersonaje) {
+        jdbcTemplate.update("UPDATE notificacion SET leida = TRUE WHERE id_personaje = ?", idPersonaje);
+    }
+
     public void marcarLeida(Integer idNotificacion) {
         jdbcTemplate.update("UPDATE notificacion SET leida = TRUE WHERE id_notificacion = ?", idNotificacion);
     }

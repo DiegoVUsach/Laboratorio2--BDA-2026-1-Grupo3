@@ -1,5 +1,6 @@
 package usach.cl.laboratorio1.controller;
 
+import usach.cl.laboratorio1.util.ErrorUtil;
 import usach.cl.laboratorio1.service.ClanesService;
 import usach.cl.laboratorio1.repository.PersonajeRepository;
 import usach.cl.laboratorio1.tablas.Clanes;
@@ -63,7 +64,7 @@ public class ClanesController {
                     request.idCurrentLeader, request.idNewLeader);
             return ResponseEntity.ok("Liderazgo transferido exitosamente.");
         } catch (RuntimeException e) {
-            return ResponseEntity.status(403).body(e.getMessage());
+            return ResponseEntity.status(403).body(ErrorUtil.msg(e));
         }
     }
 
@@ -75,7 +76,7 @@ public class ClanesController {
             clanesService.delete(auth.getName(), id);
             return ResponseEntity.ok("Clan eliminado");
         } catch (RuntimeException e) {
-            return ResponseEntity.status(403).body(e.getMessage());
+            return ResponseEntity.status(403).body(ErrorUtil.msg(e));
         }
     }
 
@@ -87,7 +88,7 @@ public class ClanesController {
                 return ResponseEntity.status(403).body("Ese personaje no es tuyo.");
             clanesService.fundarClan(req.idPersonaje, req.nombreClan);
             return ResponseEntity.ok("Clan fundado. Ahora eres Guild Master.");
-        } catch (Exception e) { return ResponseEntity.badRequest().body(e.getMessage()); }
+        } catch (Exception e) { return ResponseEntity.badRequest().body(ErrorUtil.msg(e)); }
     }
 
     @PostMapping("/unirse")
@@ -97,7 +98,7 @@ public class ClanesController {
                 return ResponseEntity.status(403).body("Ese personaje no es tuyo.");
             clanesService.unirseClan(req.idPersonaje, req.idClan);
             return ResponseEntity.ok("Te uniste al clan.");
-        } catch (Exception e) { return ResponseEntity.badRequest().body(e.getMessage()); }
+        } catch (Exception e) { return ResponseEntity.badRequest().body(ErrorUtil.msg(e)); }
     }
 
     @PostMapping("/salir")
@@ -107,7 +108,7 @@ public class ClanesController {
                 return ResponseEntity.status(403).body("Ese personaje no es tuyo.");
             clanesService.salirClan(req.idPersonaje);
             return ResponseEntity.ok("Saliste del clan.");
-        } catch (Exception e) { return ResponseEntity.badRequest().body(e.getMessage()); }
+        } catch (Exception e) { return ResponseEntity.badRequest().body(ErrorUtil.msg(e)); }
     }
 
     static class FundarRequest { public Integer idPersonaje; public String nombreClan; }

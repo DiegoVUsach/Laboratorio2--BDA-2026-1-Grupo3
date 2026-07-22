@@ -1,5 +1,6 @@
 package usach.cl.laboratorio1.controller;
 
+import usach.cl.laboratorio1.util.ErrorUtil;
 import usach.cl.laboratorio1.repository.PersonajeRepository;
 import usach.cl.laboratorio1.repository.UsuarioRepository;
 import usach.cl.laboratorio1.service.PersonajeService;
@@ -71,7 +72,7 @@ public class PersonajeController {
             personajeRepository.save(personaje);
             return ResponseEntity.ok("Personaje creado exitosamente");
         } catch (Exception e) {
-            return ResponseEntity.badRequest().body("Error: " + e.getMessage());
+            return ResponseEntity.badRequest().body("Error: " + ErrorUtil.msg(e));
         }
     }
 
@@ -93,7 +94,7 @@ public class PersonajeController {
             personajeRepository.update(personaje);
             return ResponseEntity.ok("Personaje actualizado");
         } catch (Exception e) {
-            return ResponseEntity.badRequest().body("Error: " + e.getMessage());
+            return ResponseEntity.badRequest().body("Error: " + ErrorUtil.msg(e));
         }
     }
 
@@ -122,7 +123,7 @@ public class PersonajeController {
                     request.idEjecutor, request.idObjetivo, request.nuevoRol);
             return ResponseEntity.ok("Rol actualizado a " + request.nuevoRol);
         } catch (Exception e) {
-            return ResponseEntity.badRequest().body(e.getMessage());
+            return ResponseEntity.badRequest().body(ErrorUtil.msg(e));
         }
     }
 
