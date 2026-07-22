@@ -94,8 +94,9 @@ public class ClanesService {
         clan.setIdLider(idNewLeader);
         clanesRepository.update(clan);
 
-        // Ajustar roles
-        personajeRepository.updateRol(idCurrentLeader, "Member");
+        // El GM saliente queda como Raider (no Member) para mantener sus inscripciones activas.
+        // El nuevo GM sube de Raider a Guild Master — el trigger permite esta promocion.
+        personajeRepository.updateRol(idCurrentLeader, "Raider");
         personajeRepository.updateRol(idNewLeader, "Guild Master");
     }
 }

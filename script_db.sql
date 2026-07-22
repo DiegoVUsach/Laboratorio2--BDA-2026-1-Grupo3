@@ -410,7 +410,9 @@ RETURNS TRIGGER AS $$
 DECLARE
     v_pendientes INTEGER;
 BEGIN
-    IF OLD.rol_clan = 'Raider' AND NEW.rol_clan <> 'Raider'
+    -- Solo bloquear si el nuevo rol es una DEGRADACION real (Member u otro),
+    -- NO si es una promocion a Guild Master.
+    IF OLD.rol_clan = 'Raider' AND NEW.rol_clan NOT IN ('Raider', 'Guild Master')
        AND NEW.id_clan IS NOT NULL AND NEW.id_clan IS NOT DISTINCT FROM OLD.id_clan THEN
 
         SELECT COUNT(*) INTO v_pendientes
