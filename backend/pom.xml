@@ -9,10 +9,10 @@
         <relativePath/> <!-- lookup parent from repository -->
     </parent>
     <groupId>usach.cl</groupId>
-    <artifactId>laboratorio2</artifactId>
+    <artifactId>laboratorio1</artifactId>
     <version>0.0.1-SNAPSHOT</version>
-    <name>laboratorio2</name>
-    <description>laboratorio2</description>
+    <name>laboratorio1</name>
+    <description>laboratorio1</description>
     <url/>
     <licenses>
         <license/>

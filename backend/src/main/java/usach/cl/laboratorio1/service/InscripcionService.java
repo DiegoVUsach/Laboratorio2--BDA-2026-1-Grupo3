@@ -66,6 +66,8 @@ public void anotarPersonaje(InscripcionRaid inscripcion, String usernameAuth) {
 
     // 5. Ejecución del INSERT (El Trigger de iLvl actuará aquí en la DB)
     // Gracias al ON CONFLICT en el repo, si ya existe, se actualizará el rol.
+    // Auto-inscripcion: el jugador se anota solo, queda confirmado.
+    inscripcion.setConfirmado(true);
     inscripcionRepository.inscribir(inscripcion);
 }
 
@@ -80,9 +82,9 @@ public void anotarPersonaje(InscripcionRaid inscripcion, String usernameAuth) {
             throw new RuntimeException("No tienes permiso sobre el personaje ejecutor.");
         }
 
-        Personaje ejecutor = personajeRepository.findById(idEjecutor);
-        if (!"Guild Master".equals(ejecutor.getRolClan())) {
-            throw new RuntimeException("Solo el Guild Master puede confirmar asistencias.");
+        Integer idDueno = inscripcionRepository.obtenerPersonajeDeInscripcion(idInscripcion);
+        if (!idEjecutor.equals(idDueno)) {
+            throw new RuntimeException("Solo puedes confirmar tu propia asistencia.");
         }
 
         inscripcionRepository.confirmar(idInscripcion);

@@ -23,29 +23,27 @@ public class ClanesRepository {
         c.setIdClan(rs.getInt("id_clan"));
         c.setIdLider((Integer) rs.getObject("id_lider"));
         c.setNombreClan(rs.getString("nombre_clan"));
-        c.setLatitud((Double) rs.getObject("lat"));
-        c.setLongitud((Double) rs.getObject("lon"));
+        try { c.setFaccion(rs.getString("faccion")); } catch (Exception ignored) {}
         return c;
     };
 
-    private static final String SELECT_ALL = "SELECT id_clan, nombre_clan, id_lider, " +
-            "ST_Y(ubicacion) AS lat, ST_X(ubicacion) AS lon FROM clanes";
-
     public List<Clanes> findAll() {
-        return jdbcTemplate.query(SELECT_ALL, rowMapper);
+        // Incluye la faccion del clan (la de cualquiera de sus miembros)
+        return jdbcTemplate.query(
+                "SELECT c.*, (SELECT p.faccion FROM personaje p WHERE p.id_clan = c.id_clan LIMIT 1) AS faccion " +
+                "FROM clanes c", rowMapper);
     }
 
     public Clanes findById(Integer id) {
         List<Clanes> list = jdbcTemplate.query(
-                SELECT_ALL + " WHERE id_clan = ?", rowMapper, id);
+                "SELECT * FROM clanes WHERE id_clan = ?", rowMapper, id);
         return list.isEmpty() ? null : list.get(0);
     }
 
     public int save(Clanes entity) {
         return jdbcTemplate.update(
-                "INSERT INTO clanes (nombre_clan, id_lider, ubicacion) VALUES (?, ?, ST_SetSRID(ST_MakePoint(?, ?), 4326))",
-                entity.getNombreClan(), entity.getIdLider(),
-                entity.getLongitud(), entity.getLatitud());
+                "INSERT INTO clanes (nombre_clan, id_lider) VALUES (?, ?)",
+                entity.getNombreClan(), entity.getIdLider());
     }
 
     // Este UPDATE es el que dispara el Trigger de auditoria (Req 6).
@@ -53,13 +51,25 @@ public class ClanesRepository {
     // automaticamente y guarda el cambio en auditoria_liderazgo.
     public int update(Clanes entity) {
         return jdbcTemplate.update(
-                "UPDATE clanes SET id_lider = ?, nombre_clan = ?, " +
-                "ubicacion = ST_SetSRID(ST_MakePoint(?, ?), 4326) WHERE id_clan = ?",
-                entity.getIdLider(), entity.getNombreClan(),
-                entity.getLongitud(), entity.getLatitud(), entity.getIdClan());
+                "UPDATE clanes SET id_lider = ?, nombre_clan = ? WHERE id_clan = ?",
+                entity.getIdLider(), entity.getNombreClan(), entity.getIdClan());
     }
 
     public int deleteById(Integer id) {
         return jdbcTemplate.update("DELETE FROM clanes WHERE id_clan = ?", id);
+    }
+
+    // --- Ciclo de vida del clan (llaman a Stored Procedures) ---
+    public void fundarClan(Integer idPersonaje, String nombreClan) {
+        jdbcTemplate.update("CALL sp_fundar_clan(?, ?)", idPersonaje, nombreClan);
+    }
+    public void unirseClan(Integer idPersonaje, Integer idClan) {
+        jdbcTemplate.update("CALL sp_unirse_clan(?, ?)", idPersonaje, idClan);
+    }
+    public void salirClan(Integer idPersonaje) {
+        jdbcTemplate.update("CALL sp_salir_clan(?)", idPersonaje);
+    }
+    public void disolverClan(Integer idClan, Integer idEjecutor) {
+        jdbcTemplate.update("CALL sp_disolver_clan(?, ?)", idClan, idEjecutor);
     }
 }

@@ -1,5 +1,6 @@
 package usach.cl.laboratorio1.controller;
 
+import usach.cl.laboratorio1.util.ErrorUtil;
 import usach.cl.laboratorio1.repository.ItemRepository;
 import usach.cl.laboratorio1.repository.PersonajeRepository;
 import usach.cl.laboratorio1.tablas.HistorialBotin;
@@ -43,7 +44,7 @@ public class ItemController {
             itemRepository.save(item);
             return ResponseEntity.ok("Item creado exitosamente");
         } catch (Exception e) {
-            return ResponseEntity.badRequest().body("Error: " + e.getMessage());
+            return ResponseEntity.badRequest().body("Error: " + ErrorUtil.msg(e));
         }
     }
 
@@ -66,17 +67,27 @@ public class ItemController {
     }
 
     // FIX BUG 4: Verificar que el personaje pertenece al usuario
-    @PostMapping("/repartir")
-    public ResponseEntity<?> repartir(@RequestBody BotinRequest request, Authentication auth) {
+    @GetMapping("/mi-pool/{idPersonaje}")
+    public List<Map<String, Object>> miPool(@PathVariable Integer idPersonaje) {
+        return itemRepository.miPool(idPersonaje);
+    }
+
+    @PostMapping("/canjear")
+    public ResponseEntity<?> canjear(@RequestBody CanjeRequest request, Authentication auth) {
         try {
             if (!personajeRepository.perteneceAUsuario(request.idPersonaje, auth.getName())) {
                 return ResponseEntity.status(403).body("El personaje no pertenece a tu cuenta.");
             }
-            itemRepository.repartirBotin(request.idPersonaje, request.idItem, request.idRaid);
-            return ResponseEntity.ok("Botin asignado y DKP descontados.");
+            itemRepository.canjear(request.idPool, request.idPersonaje);
+            return ResponseEntity.ok("Item canjeado.");
         } catch (Exception e) {
-            return ResponseEntity.badRequest().body(e.getMessage());
+            return ResponseEntity.badRequest().body(ErrorUtil.msg(e));
         }
+    }
+
+    private boolean esGuildMaster(String username) {
+        return personajeRepository.findByUsuario(username).stream()
+                .anyMatch(p -> "Guild Master".equals(p.getRolClan()));
     }
 
     // Req 10: Historial de botin
@@ -97,9 +108,8 @@ public class ItemController {
         return ResponseEntity.ok("Ranking actualizado");
     }
 
-    static class BotinRequest {
+    static class CanjeRequest {
+        public Integer idPool;
         public Integer idPersonaje;
-        public Integer idItem;
-        public Integer idRaid;
     }
 }
