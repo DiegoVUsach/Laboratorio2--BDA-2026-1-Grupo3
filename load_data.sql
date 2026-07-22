@@ -99,10 +99,12 @@ INSERT INTO inventario (id_personaje, armadura_equipado, arma_equipado, accesori
 (33, 9, 5,14),(34, 9, 5,14);
 
 -- Items sueltos en la bolsa (ademas de lo equipado)
+-- (el trigger trg_equipado_en_bolsa ya deja lo equipado en la bolsa)
 INSERT INTO inventario_item (id_inventario, id_item)
 SELECT i.id_inventario, it.id_item
 FROM inventario i
-CROSS JOIN LATERAL (SELECT id_item FROM item ORDER BY random() LIMIT 3) it;
+CROSS JOIN LATERAL (SELECT id_item FROM item ORDER BY random() LIMIT 3) it
+ON CONFLICT (id_inventario, id_item) DO NOTHING;
 
 -- 6. RAIDS (las espaciales se crean en load_data_gis.sql)
 INSERT INTO raids (id_clan, nombre_raid, fecha_raid, item_level_minimo, tanques, healers, dps, estado) VALUES

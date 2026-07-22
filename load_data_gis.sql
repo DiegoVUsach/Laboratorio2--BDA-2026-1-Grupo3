@@ -38,22 +38,24 @@ UPDATE clanes SET sede = ST_SetSRID(ST_MakePoint( 50, 33),0) WHERE id_clan = 2; 
 UPDATE clanes SET sede = ST_SetSRID(ST_MakePoint(250, 33),0) WHERE id_clan = 3; -- Abismo Sombrio
 
 -- 3. POSICION DE CADA PERSONAJE EN EL MUNDO (alrededor de la sede del clan)
+-- El radio varia entre 15 y 75 m, de modo que en una raid cercana a la sede
+-- algunos miembros queden dentro del radio de botin y otros fuera.
 UPDATE personaje p
 SET ubicacion = ST_SetSRID(ST_MakePoint(
-        GREATEST(2, LEAST(298, ST_X(c.sede) + 26 * cos(p.id_personaje * 1.7))),
-        GREATEST(2, LEAST(198, ST_Y(c.sede) + 26 * sin(p.id_personaje * 1.3)))), 0)
+        GREATEST(2, LEAST(298, ST_X(c.sede) + (15 + (p.id_personaje % 5) * 15) * cos(p.id_personaje * 1.7))),
+        GREATEST(2, LEAST(198, ST_Y(c.sede) + (15 + (p.id_personaje % 5) * 15) * sin(p.id_personaje * 1.3)))), 0)
 FROM clanes c
 WHERE p.id_clan = c.id_clan;
 UPDATE personaje SET ubicacion = ST_SetSRID(ST_MakePoint(120,90),0) WHERE ubicacion IS NULL;
 
 -- 4. UBICACION Y JEFE DE LAS RAIDS YA CREADAS
 --    (todas tienen punto de muerte del jefe para poder mostrar el radio)
-UPDATE raids SET ubicacion = ST_SetSRID(ST_MakePoint( 55,105),0) WHERE id_raid = 1; -- Bosque de Elderwood
-UPDATE raids SET ubicacion = ST_SetSRID(ST_MakePoint( 62, 40),0) WHERE id_raid = 2; -- Pantano de Murkmire
+UPDATE raids SET ubicacion = ST_SetSRID(ST_MakePoint(140,110),0) WHERE id_raid = 1; -- cerca de la sede del clan 1
+UPDATE raids SET ubicacion = ST_SetSRID(ST_MakePoint(165, 90),0) WHERE id_raid = 2; -- cerca de la sede del clan 1
 UPDATE raids SET ubicacion = ST_SetSRID(ST_MakePoint(155, 95),0) WHERE id_raid = 3; -- Ciudadela de Aurora
-UPDATE raids SET ubicacion = ST_SetSRID(ST_MakePoint( 40, 45),0) WHERE id_raid = 4; -- Pantano de Murkmire
+UPDATE raids SET ubicacion = ST_SetSRID(ST_MakePoint( 58, 42),0) WHERE id_raid = 4; -- cerca de la sede del clan 2
 UPDATE raids SET ubicacion = ST_SetSRID(ST_MakePoint(150, 30),0) WHERE id_raid = 5; -- Llanuras de Ceniza
-UPDATE raids SET ubicacion = ST_SetSRID(ST_MakePoint(255, 25),0) WHERE id_raid = 6; -- Abismo Sombrio
+UPDATE raids SET ubicacion = ST_SetSRID(ST_MakePoint(242, 25),0) WHERE id_raid = 6; -- cerca de la sede del clan 3
 UPDATE raids SET ubicacion = ST_SetSRID(ST_MakePoint(240, 95),0) WHERE id_raid = 7; -- Desierto de Zar'Kuun
 UPDATE raids SET punto_muerte_boss = ubicacion WHERE punto_muerte_boss IS NULL AND ubicacion IS NOT NULL;
 
@@ -123,6 +125,18 @@ FROM (SELECT id_raid FROM raids WHERE nombre_raid='Heraldo del Vacio') r,
 --    Se reparten en anillos alrededor del jefe de cada raid, de modo que
 --    en toda raid haya asistentes dentro y fuera del radio de 50 m.
 -- ============================================================
+-- (a) Raids PROGRAMADAS: el jugador figura donde esta ahora en el mundo, de
+--     modo que el mapa de raids y el detalle del encuentro coincidan.
+UPDATE inscripciones_raid i
+SET posicion = p.ubicacion
+FROM raids r, personaje p
+WHERE i.id_raid = r.id_raid
+  AND p.id_personaje = i.id_personaje
+  AND i.posicion IS NULL
+  AND r.estado = 'PROGRAMADA'
+  AND p.ubicacion IS NOT NULL;
+
+-- (b) Raids que ya ocurrieron: posiciones historicas del encuentro.
 UPDATE inscripciones_raid i
 SET posicion = ST_SetSRID(ST_MakePoint(
         GREATEST(2, LEAST(298, ST_X(r.punto_muerte_boss) + (18 + (i.id_inscripcion % 6) * 13) * cos(i.id_inscripcion * 1.1))),

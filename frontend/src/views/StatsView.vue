@@ -63,7 +63,26 @@ async function cargarMiPosicion() {
   } catch { miPosicion.value = null; }
 }
 
-const maxPeso = computed(() => Math.max(1, ...clanesGeo.value.map(f => f.properties?.peso || 0)));
+const pesos = computed(() => clanesGeo.value.map(f => f.properties?.peso || 0));
+const maxPeso = computed(() => Math.max(1, ...pesos.value));
+const minPeso = computed(() => Math.min(...(pesos.value.length ? pesos.value : [0])));
+
+/**
+ * Intensidad 0..1 del clan dentro del rango observado. Se usa el minimo y el
+ * maximo del momento (y no un valor absoluto) para que las diferencias se
+ * noten aunque todos los clanes tengan poder parecido. El piso de 0.15 evita
+ * que el clan mas debil quede invisible.
+ */
+function intensidad(peso: number): number {
+  const rango = maxPeso.value - minPeso.value;
+  if (rango <= 0) return 1;
+  return 0.15 + 0.85 * ((peso - minPeso.value) / rango);
+}
+
+// Radio acotado: nunca menor a 18 m ni mayor a 60 m, sin importar la escala
+// de los datos (asi el circulo no crece sin limite si un clan se dispara).
+const RADIO_MIN = 18, RADIO_MAX = 60;
+const radioDe = (r: number) => RADIO_MIN + (RADIO_MAX - RADIO_MIN) * r;
 
 function colorPoder(ratio: number): string {
   if (ratio >= 0.85) return '#c62828';
@@ -78,14 +97,14 @@ const heatPoints = computed(() =>
   clanesGeo.value.map(f => ({
     x: f.geometry.coordinates[0],
     y: f.geometry.coordinates[1],
-    intensidad: (f.properties?.peso || 0) / maxPeso.value,
+    intensidad: intensidad(f.properties?.peso || 0),
   })));
 
 const markers = computed<WorldMarker[]>(() => {
   const m: WorldMarker[] = clanesGeo.value.map(f => {
     const [x, y] = f.geometry.coordinates;
     const p = f.properties;
-    const ratio = (p.peso || 0) / maxPeso.value;
+    const ratio = intensidad(p.peso || 0);
     const esMio = props.character?.idClan === p.id_clan;
     return {
       x, y,
@@ -94,6 +113,10 @@ const markers = computed<WorldMarker[]>(() => {
       color: esMio ? '#6a3fd0' : colorPoder(ratio),
       highlight: esMio,
       permanent: true,
+      radius: radioDe(ratio),
+      radiusColor: colorPoder(ratio),
+      radiusOpacity: 0.18 + 0.4 * ratio,
+      radiusSolido: true,
       popup: `<b>${p.nombre_clan}</b>${esMio ? ' <em>(tu clan)</em>' : ''}<br>Region: ${p.region || 'Tierras salvajes'}<br>Poder (iLvl total): ${p.ilvl_total}<br>iLvl promedio: ${p.ilvl_promedio}<br>Miembros: ${p.miembros}<br>DKP acumulados: ${p.dkp_total}`,
     };
   });
@@ -146,15 +169,17 @@ async function refrescar() {
     <div class="panel">
       <h3 class="section-title">Mapa de Poder</h3>
       <p class="hint-mini">
-        Mapa de calor del poder militar: la intensidad se calcula con la suma del item level de todos los
-        miembros de cada clan (los DKP son solo la moneda para canjear items). Rojo indica mayor concentracion
-        de poder y azul la menor. Tu clan aparece en morado con un anillo, y tu personaje en azul.
+        Mapa de calor del poder militar: el peso de cada clan es la suma del item level de todos sus miembros
+        (los DKP son solo la moneda para canjear items). Un clan debil se dibuja con un circulo pequeño y un
+        color suave; uno fuerte, con un circulo mayor y un color intenso. El radio esta acotado entre 18 y 60
+        metros para que ningun clan crezca sin limite. Tu clan lleva un anillo morado y tu personaje va en azul.
       </p>
       <div class="legend">
         <span class="legend-item"><i class="dot" style="background:#c62828"></i> Poder alto</span>
         <span class="legend-item"><i class="dot" style="background:#f9a825"></i> Medio</span>
         <span class="legend-item"><i class="dot" style="background:#1f6feb"></i> Poder bajo</span>
         <span class="legend-item"><i class="dot" style="background:#6a3fd0"></i> Tu clan</span>
+        <span class="legend-item">Circulo mas grande y mas intenso = clan mas fuerte</span>
       </div>
       <WorldMap :markers="markers" :heat-points="heatPoints" height="540px" />
     </div>

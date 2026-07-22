@@ -269,6 +269,38 @@ BEGIN
 END;
 $$ LANGUAGE plpgsql;
 
+-- ============================================================
+-- TRIGGER: lo que se equipa siempre existe en la bolsa
+-- ============================================================
+-- Evita que un item equipado desaparezca al desequiparlo: al equipar, el
+-- item queda tambien registrado en inventario_item (la bolsa del jugador).
+CREATE OR REPLACE FUNCTION funcion_equipado_en_bolsa()
+RETURNS TRIGGER AS $$
+BEGIN
+    IF NEW.armadura_equipado IS NOT NULL THEN
+        INSERT INTO inventario_item (id_inventario, id_item)
+        VALUES (NEW.id_inventario, NEW.armadura_equipado)
+        ON CONFLICT (id_inventario, id_item) DO NOTHING;
+    END IF;
+    IF NEW.arma_equipado IS NOT NULL THEN
+        INSERT INTO inventario_item (id_inventario, id_item)
+        VALUES (NEW.id_inventario, NEW.arma_equipado)
+        ON CONFLICT (id_inventario, id_item) DO NOTHING;
+    END IF;
+    IF NEW.accesorio_equipado IS NOT NULL THEN
+        INSERT INTO inventario_item (id_inventario, id_item)
+        VALUES (NEW.id_inventario, NEW.accesorio_equipado)
+        ON CONFLICT (id_inventario, id_item) DO NOTHING;
+    END IF;
+    RETURN NULL;
+END;
+$$ LANGUAGE plpgsql;
+
+CREATE TRIGGER trg_equipado_en_bolsa
+    AFTER INSERT OR UPDATE ON inventario
+    FOR EACH ROW
+    EXECUTE FUNCTION funcion_equipado_en_bolsa();
+
 CREATE TRIGGER trg_recalcular_item_level
     AFTER INSERT OR UPDATE ON inventario
     FOR EACH ROW

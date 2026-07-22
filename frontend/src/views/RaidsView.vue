@@ -240,13 +240,14 @@ const markersEncuentro = computed<WorldMarker[]>(() => {
     const [x, y] = f.geometry.coordinates;
     const p = f.properties;
     const lider = p.es_tanque_lider;
+    const soyYo = p.id_personaje === props.character.idPersonaje;
     m.push({
       x, y,
-      label: lider ? `${p.nombre_personaje} (tanque lider)` : p.nombre_personaje,
-      kind: lider ? 'lider' : 'jugador',
-      color: lider ? '#6a3fd0' : (p.en_rango ? '#2f8f3e' : '#c62828'),
-      highlight: lider,
-      permanent: lider,
+      label: soyYo ? `${p.nombre_personaje} (tu)` : (lider ? `${p.nombre_personaje} (tanque lider)` : p.nombre_personaje),
+      kind: soyYo ? 'yo' : (lider ? 'lider' : 'jugador'),
+      color: soyYo ? '#1f6feb' : (lider ? '#6a3fd0' : (p.en_rango ? '#2f8f3e' : '#c62828')),
+      highlight: lider || soyYo,
+      permanent: lider || soyYo,
       popup: `<b>${p.nombre_personaje}</b>${lider ? ' <em>(tanque lider)</em>' : ''}<br>Rol: ${p.rol}<br>iLvl: ${p.item_level}<br>Region: ${p.region || 'Tierras salvajes'}<br>Distancia al jefe: ${p.distancia_boss} m<br>${p.en_rango ? 'Dentro del radio de botin' : 'Fuera del radio de botin'}`,
     });
   });
@@ -450,8 +451,12 @@ function estadoClass(estado: string) {
           <table class="data-table">
             <thead><tr><th>Personaje</th><th>Clase</th><th>Rol</th><th>iLvl</th><th>Asistencia</th></tr></thead>
             <tbody>
-              <tr v-for="ins in invitados" :key="ins.id_inscripcion">
-                <td class="player-name">{{ ins.nombre_personaje }}</td>
+              <tr v-for="ins in invitados" :key="ins.id_inscripcion"
+                  :class="{ yo: ins.id_personaje === character.idPersonaje }">
+                <td class="player-name">
+                  {{ ins.nombre_personaje }}
+                  <span v-if="ins.id_personaje === character.idPersonaje" class="tag-yo">tu personaje</span>
+                </td>
                 <td>{{ ins.clase }}</td>
                 <td>{{ ins.rol_en_raid }}</td>
                 <td>{{ ins.item_level }}</td>
@@ -466,6 +471,10 @@ function estadoClass(estado: string) {
         <p class="hint-mini">
           El circulo rojo marca el radio de botin (50 metros) alrededor del jefe. Se muestran los asistentes
           confirmados: verde dentro del radio, rojo fuera. El tanque lider (el tanque de mayor iLvl) aparece en morado.
+          <span v-if="raidDetalle?.raid.estado === 'COMPLETADA'">
+            Esta raid ya se jugo: las posiciones son las que quedaron registradas durante el encuentro.
+          </span>
+          <span v-else>Las posiciones son las que cada jugador tiene ahora en el mundo.</span>
         </p>
         <WorldMap :markers="markersEncuentro" height="480px" />
 
@@ -595,6 +604,8 @@ function estadoClass(estado: string) {
 .pend { color: var(--text-dim); }
 .player-name { font-weight: 600; }
 .empty-cell { text-align: center; color: var(--text-dim); padding: 16px; }
+.data-table tr.yo { background: rgba(31,111,235,0.09); box-shadow: inset 3px 0 0 var(--blue); }
+.tag-yo { background: var(--blue); color: #fff; font-size: 10px; padding: 1px 7px; border-radius: 10px; margin-left: 6px; font-weight: 700; }
 
 .prox-cols { display: grid; grid-template-columns: 1fr 1fr; gap: 16px; margin: 12px 0; }
 .prox-ok { color: var(--green); margin-bottom: 6px; }

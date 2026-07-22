@@ -88,12 +88,14 @@ async function dibujarRegiones() {
   (fc?.features || []).forEach((f: any) => {
     const t = terreno[f.properties?.tipo] || terreno.llanura;
     const poly = L.geoJSON(f, {
-      style: { fillColor: t.fill, fillOpacity: 0.9, color: t.borde, weight: 1.6 },
+      pane: 'paneRegiones',
+      style: { fillColor: t.fill, fillOpacity: 0.85, color: t.borde, weight: 1.6 },
     });
     poly.addTo(layerRegiones!);
     const centro = poly.getBounds().getCenter();
     L.marker(centro, {
       interactive: false,
+      pane: 'paneEtiquetas',
       icon: L.divIcon({
         className: '',
         iconSize: [130, 16],
@@ -125,10 +127,13 @@ function dibujarMarkers() {
   props.markers.forEach(m => {
     if (m.radius) {
       L.circle(L.latLng(m.y, m.x), {
+        pane: 'paneCirculos',
         radius: m.radius,
         color: m.radiusColor || '#c62828',
         fillColor: m.radiusColor || '#c62828',
-        fillOpacity: 0.13, weight: 2, dashArray: '5 4',
+        fillOpacity: m.radiusOpacity ?? 0.22,
+        weight: 2.5,
+        dashArray: m.radiusSolido ? undefined : '5 4',
       }).addTo(layerMarkers!);
     }
   });
@@ -155,7 +160,14 @@ function init() {
     maxBounds: bounds.pad(0.35),
   });
   map.fitBounds(bounds);
-  L.rectangle(bounds, { color: '#8a7248', weight: 2.5, fill: false, dashArray: '2 6' }).addTo(map);
+
+  // Orden de dibujo explicito: las regiones se cargan de forma asincrona, asi
+  // que sin paneles terminaban tapando los circulos de radio.
+  map.createPane('paneRegiones');   map.getPane('paneRegiones')!.style.zIndex = '350';
+  map.createPane('paneEtiquetas');  map.getPane('paneEtiquetas')!.style.zIndex = '380';
+  map.createPane('paneCirculos');   map.getPane('paneCirculos')!.style.zIndex = '450';
+
+  L.rectangle(bounds, { color: '#8a7248', weight: 2.5, fill: false, dashArray: '2 6', pane: 'paneRegiones' }).addTo(map);
   layerRegiones = L.layerGroup().addTo(map);
   layerMarkers = L.layerGroup().addTo(map);
   dibujarRegiones();
